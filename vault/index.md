@@ -2,7 +2,7 @@
 
 Read this first, then open only the files your task needs.
 
-**Status (2027-01-01):** Brainstorming. The design of the first version is settled; no code exists yet. The plan in [roadmap.md](roadmap.md) waits for the OK of the project owner.
+**Status (2027-01-01):** The design of the first version is settled. Step 1 of the [roadmap](roadmap.md), the project setup, is done; the page goes online once it is on `main`. Next is step 2, the economy without 3D.
 
 | File | What is in it |
 | --- | --- |

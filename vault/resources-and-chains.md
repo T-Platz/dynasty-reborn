@@ -21,12 +21,15 @@
 
 | From | To | Needs a connection | Limit |
 | --- | --- | --- | --- |
-| producer | producer that uses the good | yes, close by | none: the receiver fetches what it needs to be fully busy |
-| producer | storehouse | yes, in range | **collecting power of the storehouse: the main bottleneck** |
+| producer | producer that uses the good | yes, within 2 tiles | none: the receiver fetches what it needs to be fully busy |
+| producer | storehouse | yes, in range | collecting power of the storehouse |
+| storehouse | producer that uses the good | yes, in range | none |
 | storehouse | marketplace | no | none |
 | marketplace | residents | yes, house in range | none |
 
-So the player thinks about one thing: does everything that is made also get collected?
+**Two bottlenecks in balance.** Sometimes too little is made, sometimes too little is collected. Neither may always be the answer, so the balance numbers have to keep both close together. Moving goods inside a chain is never the problem.
+
+**A chain can be spread over the island.** A farm at one end and a mill at the other work together if each has a storehouse in range.
 
 Storehouses can be built in any number, and each costs a tile. So tiles stay the real limit.
 
@@ -42,7 +45,7 @@ Storehouses can be built in any number, and each costs a tile. So tiles stay the
 **Show the balance, not just the stock.** For each good the player sees "made per minute" against "used per minute", with one clear mark on the bottleneck.
 
 **Details of travel,** to be tuned while playing:
-- "Close by" means touching. A storehouse reaches 2 tiles at first; this may be too small. All ranges are numbers in the data files.
+- Touching tiles are 1 tile apart. Producers reach each other over 2 tiles. A storehouse should reach a little further than that, 3 tiles at first. All ranges are numbers in the data files.
 - Goods from a neighbor are used first. What is missing comes from the store, if a storehouse is in range. Taking out does not use collecting power.
 - What a neighbor does not fetch goes to the storehouse. If nobody takes it, the producer slows down and shows a sign.
 - Goods in range of several storehouses go to the one with room to spare.

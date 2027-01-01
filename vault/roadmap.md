@@ -1,15 +1,11 @@
 # Roadmap
 
-## Now: waiting for the OK
-
-The design of the first version is settled, see [decisions.md](decisions.md). Building starts after the project owner agrees.
-
 ## 1. First version (brief)
 
 One island, 3 resources, one production chain, houses with one population tier, claiming land, saving. Seven things to build: farm, wheat field, mill, bakery, storehouse, house, marketplace.
 
-Proposed order:
-1. CLAUDE.md, project setup, tests, deployment to GitHub Pages. An empty page opens on the phone.
+Order:
+1. **Done:** CLAUDE.md, project setup, tests, deployment to GitHub Pages. A nearly empty page opens at phone size. It goes online once it is on `main`.
 2. The economy without 3D: data files, production, needs, offline time, save with export and import, all tested. A simulated player checks the pace.
 3. Island from a seed, camera, pan and pinch, placing buildings.
 4. Models, light versions, fields, houses, bakery, carts.

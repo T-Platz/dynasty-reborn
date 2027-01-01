@@ -1,0 +1,27 @@
+# Dynasty Reborn
+
+A single-player mobile browser game in low-poly 3D: a growing medieval island town with idle production and prestige.
+
+**Read [vault/index.md](vault/index.md) first,** then only the vault files your task needs. It holds the design, the reasons and the current status.
+
+## Commands
+
+- `npm run dev` starts the game, `npm test` runs the tests
+- `npm run build` checks types and builds, `npm run shot` then checks the build at phone size and saves a picture in `screenshots/`
+
+## Rules
+
+- **Scope:** no accounts, server or online features. Must work offline. Mechanics may be inspired by other games; names, text, art and numbers are our own.
+- **Phone first:** portrait, one-handed, readable on a small screen. Menus in HTML/CSS.
+- **Code:** TypeScript. Kit files of the plugin in `src/kit/` stay JavaScript.
+- **Data apart from 3D:** buildings, recipes and balance numbers live in data files. Economy code never imports Three.js and has tests.
+- **Paths are relative,** because the game runs in a subfolder on GitHub Pages.
+- **Models:** low-poly by Quaternius and Kenney only, as GLB in `public/models`, each listed in `models.json` with maker, license and source. Use the Mint plugin (threejs-game, free-3d-models). If mint.gg is blocked: github.com/mintdotgg/free-low-poly-models.
+- **Budget:** under 150 draw calls and 300,000 triangles. Instance repeated objects, make light versions of heavy models.
+
+## Workflow
+
+- For a new step, show a short plan and wait for an OK.
+- Before every commit: `npm test`, `npm run build`, `npm run shot`, and look at the picture.
+- Update the vault in the same commit as the change it describes. Add new files to its index. Numbers stay in the data files; the vault links to them.
+- In the vault, "Proposal" means not agreed. Don't build it as if it were decided.

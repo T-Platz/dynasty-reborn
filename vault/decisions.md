@@ -10,10 +10,14 @@ None that block the first version. Left for later, when there is something to pl
 - Names and needs of the second and third rank.
 - The list of research projects, shrines and worlds.
 
+## 2027-01-01: Production and collecting are balanced bottlenecks
+
+Producers pass goods to each other over 2 tiles without a limit, and fetch from the store through any storehouse in range. Collecting into the store is limited, but must not be the only bottleneck.
+*Reason:* the player should have two different things to improve. A chain may be spread over the whole island.
+
 ## 2027-01-01: Goods reach residents through marketplaces
 
-Houses need a marketplace in range to consume anything. Storehouses and marketplaces need no connection. The limit of the economy is how much the storehouses can collect.
-*Reason:* it is clear where residents get their bread, and the player has one bottleneck to watch.
+Houses need a marketplace in range to consume anything. Storehouses and marketplaces need no connection. *Reason:* it is clear where residents get their bread.
 
 ## 2027-01-01: Endless milestones without new models
 

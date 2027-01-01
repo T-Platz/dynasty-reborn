@@ -30,7 +30,7 @@ Design now, build later. The first version only has to leave room for it.
 
 **One project at a time,** in real time. It goes on while the app is closed and through a reset.
 
-**Research has three kinds of projects.** None of them is required to meet a need, so nobody gets stuck. But they change how a town is played. A good project changes a rule or opens a new way to build; a flat "10% more" is not interesting enough. The examples set the direction, more are needed later.
+**Research has three kinds of projects.** None of them is required to meet a need, so nobody gets stuck. But they change how a town is played. Flat projects such as "10% more bread" are fine and probably needed, but they are the filling. Unique ones that change a rule or open a new way to build must be the highlights. The examples set the direction, more are needed later.
 
 | Kind | Examples |
 | --- | --- |

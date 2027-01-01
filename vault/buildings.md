@@ -44,7 +44,7 @@ Ranges are no placement rules. A house without a marketplace nearby can be built
 
 **Good neighbors may help a lot.** A farm yields more with each wheat field that touches it, up to six. A field counts for every farm it touches. Such bonuses come from what the player builds, so they can be repeated anywhere. What we avoid is a plain multiplier on a few special tiles.
 
-A farm has only six sides, so a mill that touches it takes the place of a field. That is the kind of small decision we want.
+A farm has only six sides, so every other building that touches it takes the place of a field. Mills work from 2 tiles away and can stay outside. That is the kind of small decision we want.
 
 ## Proposals
 
