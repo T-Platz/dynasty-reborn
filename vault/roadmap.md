@@ -5,7 +5,7 @@
 One island, 3 resources, one production chain, houses with one population tier, claiming land, saving. Seven things to build: farm, wheat field, mill, bakery, storehouse, house, marketplace.
 
 Order:
-1. **Done:** CLAUDE.md, project setup, tests, deployment to GitHub Pages. A nearly empty page opens at phone size. It goes online once it is on `main`.
+1. **Done:** CLAUDE.md, project setup, tests, deployment to GitHub Pages. A nearly empty page opens at phone size and is published from `main`.
 2. The economy without 3D: data files, production, needs, offline time, save with export and import, all tested. A simulated player checks the pace.
 3. Island from a seed, camera, pan and pinch, placing buildings.
 4. Models, light versions, fields, houses, bakery, carts.

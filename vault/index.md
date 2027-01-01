@@ -2,7 +2,7 @@
 
 Read this first, then open only the files your task needs.
 
-**Status (2027-01-01):** The design of the first version is settled. Step 1 of the [roadmap](roadmap.md), the project setup, is done; the page goes online once it is on `main`. Next is step 2, the economy without 3D.
+**Status (2027-01-01):** The design of the first version is settled. Step 1 of the [roadmap](roadmap.md), the project setup, is done; `main` is published at <https://t-platz.github.io/dynasty-reborn/>. Next is step 2, the economy without 3D. It waits for the OK of the project owner.
 
 | File | What is in it |
 | --- | --- |
