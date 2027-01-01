@@ -1,0 +1,23 @@
+# Vault index
+
+Read this first, then open only the files your task needs.
+
+**Status (2027-01-01):** Brainstorming. The brief is noted, no code exists yet. The open questions in [decisions.md](decisions.md) come next, then a short plan that needs an OK before building starts.
+
+| File | What is in it |
+| --- | --- |
+| [vision.md](vision.md) | What the game is, what it takes from its two inspirations, what it leaves out |
+| [resources-and-chains.md](resources-and-chains.md) | Goods, production chains, tapping, offline production |
+| [buildings.md](buildings.md) | Grid, placement, land, upgrades |
+| [population.md](population.md) | Population tiers and their needs |
+| [prestige-and-research.md](prestige-and-research.md) | Prestige, worlds, seeds, shrines, research |
+| [art-and-models.md](art-and-models.md) | Style, models, performance budget, what we measured |
+| [decisions.md](decisions.md) | What is decided, when and why, plus the open questions |
+| [roadmap.md](roadmap.md) | Milestones and their order |
+| [ideas.md](ideas.md) | Ideas that are not planned |
+
+## How to read and keep this vault
+
+- **Brief** marks what the project owner asked for. **Proposal** marks a suggestion that is not agreed yet. Never build a proposal as if it were decided.
+- The vault explains the design and the reasons. Exact numbers live in the game's data files: link to them, don't copy them.
+- Update the vault in the same commit as the change it describes. Add every new file to the table above.

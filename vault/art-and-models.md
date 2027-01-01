@@ -1,0 +1,40 @@
+# Art and models
+
+## Brief
+
+- Low-poly only, by Quaternius and Kenney. Missing things (houses, wheat fields, bakery, roads) are built from simple shapes in matching colors.
+- Models are saved in `public/models` with a `models.json` that lists maker, license and source.
+- Repeated objects are instanced, heavy models get lighter versions.
+- Budget: fewer than 150 draw calls and 300,000 triangles.
+- Source: the Mint plugin and its connector. If mint.gg is blocked, [github.com/mintdotgg/free-low-poly-models](https://github.com/mintdotgg/free-low-poly-models).
+
+## Measured on 2027-01-01
+
+Original files from the GitHub repository. Each material is one draw call.
+
+| Model | Maker | Triangles | Materials |
+| --- | --- | --- | --- |
+| medieval-sawmill | Quaternius | 4,335 | 10 |
+| medieval-farmstead | Quaternius | 4,162 | 7 |
+| low-poly-farm-windmill | Quaternius | 7,827 | 7 |
+| medieval-blacksmith-shop | Quaternius | 7,659 | 8 |
+| medieval-market-stand | Quaternius | 1,548 | 4 |
+| low-poly-game-oak-tree | Kenney | 196 | 2 |
+| low-poly-game-pine-tree | Kenney | 230 | 2 |
+
+What follows from this:
+
+- **The originals are too heavy for a town.** About 50 buildings would use up all triangles, and half as many if shadows are drawn in every frame. Proposal: each model gets a light version with its materials merged into one.
+- **Draw calls are solved by merging materials.** One building type is then one draw call, however often it stands there.
+- **Colors do not match yet.** The buildings share cream walls, dark timber and wine-red roofs. The two trees are turquoise with salmon trunks and must be recolored.
+- **Proposal: shadows are redrawn only when the town changes,** and the picture only when something moves. This saves battery.
+
+## Also in the library
+
+medieval-harbor-port, medieval-gold-mine, medieval-fantasy-inn, medieval-horse-stable, medieval-bell-tower, low-poly-open-barn, low-poly-woolly-sheep, wooden-waterwheel, stone-altar, stone-pedestal-column (the last two could become shrines). There is no ordinary house, road, rock or bakery.
+
+## Kit of the plugin
+
+- Useful: stage and light, model loading and instancing, shapes, sounds.
+- Not useful: its input (a joystick), the walking figure and the car. Pan, pinch and tap need our own code.
+- Its instancing expects a fixed number of copies. A growing town needs a version that can add and remove them.
