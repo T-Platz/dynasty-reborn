@@ -6,14 +6,51 @@ Newest first. Each entry has a date and a reason. A changed decision gets a new 
 
 Each has a proposal. Nothing here is decided.
 
-1. **How long is a run?** Proposal: 3 to 5 days for the first, shorter ones later. See [prestige-and-research.md](prestige-and-research.md).
-2. **Do shrines work in a range or for the whole island?** Proposal: in a range of 2 tiles.
-3. **How do worlds work?** Proposal: the total of all prestige ever earned unlocks them, the multiplier counts everywhere, one world is active at a time and is chosen at the reset.
-4. **Is research reset with each prestige?** Proposal: yes. One project at a time, costs gold and real time.
-5. **Do terrain and placement rules matter?** Proposal: yes, with at most one rule per building. See [buildings.md](buildings.md).
-6. **Which 3 resources are in the first version?** Proposal: wheat, flour, bread, with gold as currency. See [resources-and-chains.md](resources-and-chains.md).
-7. **How long is the offline cap?** Proposal: one night, fixed at first. Longer as a lasting reward for reaching new worlds, not through research, because research is reset.
-8. **What is the story of a reset, and the name of the game?** Proposal: an heir of the dynasty sails to a new island, and the game keeps the name Dynasty Reborn. Text in English, in one file.
+1. **Where does the research currency come from?** Proposal: an alchemist's tower turns goods into quintessence. See [prestige-and-research.md](prestige-and-research.md).
+2. **Who unlocks which building?** Proposal: ranks unlock what a town needs, research unlocks what is better.
+3. **How does a building improve within a run?** Proposal: about 3 grades with their own look, no endless levels. See [buildings.md](buildings.md).
+4. **Are the placement rules of the first version right?** Proposal: the table in [buildings.md](buildings.md).
+5. **Is happiness counted per rank, and how is renown calculated?** Proposal: in [population.md](population.md).
+6. **What does tapping do exactly?** Proposal: a short boost for the tapped building. See [resources-and-chains.md](resources-and-chains.md).
+
+## 2027-01-01: Runs of 1 to 3 days with equal length
+
+Later runs take as long as early ones, at most slightly longer.
+*Reason:* 3 to 5 days was too long for the owner. Equal length keeps the rhythm.
+
+## 2027-01-01: Shrines boost the whole island, no strong local boosts
+
+*Reason:* very strong local boosts, like villages in Idle Kingdom Clicker, make all other tiles pointless and become the real limit. Tiles should be the limit.
+
+## 2027-01-01: Research is permanent and has its own currency
+
+It unlocks buildings and perks per building type, and costs time plus a magical currency.
+*Reason:* it should feel like alchemy and like lasting progress, not like another way to spend gold.
+
+## 2027-01-01: No cap on time away
+
+Replaces the cap in the brief.
+*Reason:* a cap mainly forces people to come back. Our goods stop at their store limit anyway, and renown depends on residents.
+
+## 2027-01-01: Renown comes only from residents
+
+Number, happiness and rank count. Promoting residents never lowers it.
+*Reason:* the best way to a good reset is a good town.
+
+## 2027-01-01: Worlds, story and name
+
+Total renown unlocks worlds and is never spent. An heir sails to a new island at each reset. The name stays Dynasty Reborn, the game is in English.
+*Reason:* the story turns the reset into a new chapter.
+
+## 2027-01-01: Terrain, and few placement rules
+
+The island has heights and details. At most one hard placement rule per building. A world changes the look strongly, a seed only slightly.
+*Reason:* placement should have some strategy without becoming work.
+
+## 2027-01-01: Goods and resources
+
+The first version has wheat, flour and bread, and gold as currency. Later, other resources are needed as well. Store limits grow with the buildings that collect or make a good. Unmet needs never destroy anything.
+*Reason:* start small, but gold alone would be too thin in the long run.
 
 ## 2027-01-01: Hex tiles, one building per tile
 

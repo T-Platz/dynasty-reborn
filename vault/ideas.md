@@ -2,7 +2,7 @@
 
 Not planned. Collected so that nothing gets lost.
 
-- A chronicle of past towns with picture, name and numbers.
+- A shrine wants an offering of goods before it wakes up.
 - A reason to return to earlier worlds, for example one special goal per world with a lasting reward.
 - Small moving carts and people that make the flow of goods visible.
 - Seasons or time of day as pure atmosphere.

@@ -2,36 +2,56 @@
 
 Design now, build later. The first version only has to leave room for it.
 
-## Brief
+## Decided
 
-- **Prestige** resets the world for a permanent multiplier.
-- **Worlds:** each becomes accessible after a certain amount of prestige. Later worlds have better multipliers for gaining prestige.
-- **Seeds:** each reset gets a random seed that slightly changes the generated world. Worlds differ from each other more than two resets of the same world do.
-- **Shrines:** each world has a certain set, spread randomly across the map. A shrine boosts a certain production or collection, so each world focuses on another production.
-- **Research** exists, details open.
+**Story.** At a reset, an heir of the dynasty sails to a new island and takes the family's renown along. The reset is a new chapter, not a loss.
 
-## The risk
+**What stays and what goes**
 
-Resetting is the best part of an idle game and the worst part of a town builder. If a run lasts an hour, placing a town again and again becomes a chore. If it lasts weeks, prestige hardly happens. New seeds also mean that a saved layout cannot simply be placed again. Hex tiles soften this: a few dozen single taps rebuild a town in minutes.
+| Stays forever | Starts anew |
+| --- | --- |
+| renown, research and its currency, unlocked worlds | town, land, gold, goods, residents, awakened shrines |
+
+**A run lasts 1 to 3 days** of short sessions. Later runs take about as long, at most slightly longer. They do not get shorter: a stronger dynasty gets further in the same time.
+
+**Renown is the multiplier.** It comes only from residents: how many, how happy, and of which rank. See [population.md](population.md).
+
+**Worlds.** The total of all renown ever earned unlocks them and is never spent. The multiplier counts in every world. One world is active at a time and is chosen at the reset. Later worlds have better multipliers for gaining renown.
+
+**World and seed.** A world decides the look: shape, heights, colors, plants. The seed only moves the shrines and shifts the land tiles slightly. Switching the world must be a far bigger change than a new seed.
+
+**Shrines boost the whole island.** Each world has its own set, so each world favors different goods. A shrine works once the land below it is claimed. Where it stands still matters, because it has to be reached.
+
+**No strong local boosts.** Progress must be limited by tiles, never by special places. In Idle Kingdom Clicker, villages boost their surroundings so strongly that building elsewhere is pointless. A bonus that depends on position therefore stays small, and large multipliers always count for the whole island.
+
+**Research is permanent.** It unlocks new buildings and perks for all buildings of one type, never for a single building. It costs time and a currency of its own that is not gold. It should feel like alchemy.
 
 ## Proposals
 
-- **A run takes days, not minutes.** The first prestige comes after 3 to 5 days of short sessions, later ones faster. Land prices rise until growth slows down; the player sees at any time what a reset would bring and decides alone.
-- **The story: a new heir.** At a reset, an heir of the dynasty sails to a new island and takes the family's renown along. Renown is the multiplier. Choosing the next world is choosing where to sail.
-- **The next run starts faster.** Prestige shortens the early phase, for example with more starting land.
-- **Towns are remembered.** On reset the game keeps a picture of the town with its name and numbers in a chronicle.
-- **Prestige comes from population, not gold.** The gain depends on how many residents of which tier the town had. So the way to a better reset is a better town.
-- **Shrines work in a range.** A shrine must be reached by claiming land and boosts matching buildings within 2 tiles, which is up to 18 tiles. It has to be visible from the start, so that it can be a goal. A new seed then changes the plan for the whole town, not only the scenery.
-- **Research belongs to the run.** One project runs at a time, costs gold and takes real time, also while the app is closed. It is reset. What lasts is the prestige multiplier, one simple number.
-- **Worlds:** the total of all prestige ever earned unlocks them and is never spent. The multiplier counts in every world. One world is active at a time.
-- **Later worlds differ by rule, not only by color:** shape of the island, kinds of terrain, set of shrines.
+**The currency: quintessence.** The word comes from alchemy. One alchemist's tower per island turns goods from the store into quintessence. The player chooses which good goes in; refined goods give more than raw ones. So surplus gets a use, and every chain feeds research. Residents are served first, so the tower never makes anyone hungry.
 
-## What a world consists of (proposal)
+**One project at a time,** in real time. It goes on while the app is closed and through a reset.
 
-World definition in the data files + seed = the map. The same two always give the same island, so a save needs only the seed and the changes of the player, and tests can repeat a map.
+**Three systems, three jobs**
+
+| System | Gives | Lasts |
+| --- | --- | --- |
+| Rank of the residents | the buildings a town *needs* for its next needs | one run |
+| Research | buildings that are *better* or new, perks per type | forever |
+| Renown | higher numbers for everything that is produced | forever |
+
+**How a run keeps its length.** Costs in a run rise faster than income, so that growth slows after 1 to 3 days. The economy tests include a simulated player who plays many runs in a row and checks the length. This must be tried before much content is built.
+
+**Looks for worlds** that the free models support: a green island with oaks, a rocky highland with pines, a dry southern coast with palms and acacias, a snowy north.
+
+**Towns are remembered.** At the reset the game keeps a picture of the town with its name and numbers.
+
+## What a world consists of
+
+World definition in the data files + seed = the map. The same two always give the same island, so a save needs only the seed and the changes of the player, and tests can repeat a map. Every map must offer enough tiles for each placement rule.
 
 ## What the first version must prepare
 
 - The save has a version number, a world id, a seed, and separate parts for "this run" and "forever".
 - Every rate passes through one place where multipliers are applied.
-- The island is generated from a seed from the first day.
+- The island is generated from a world and a seed from the first day.

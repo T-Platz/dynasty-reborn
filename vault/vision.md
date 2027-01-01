@@ -8,10 +8,10 @@ A single-player mobile browser game in low-poly 3D, seen from above. It merges t
 - Production chains, for example wheat > flour > bread.
 - Population tiers whose needs grow. Meeting them unlocks the next tier, buildings and goods.
 - The feel of a growing medieval island town.
-- One island on which you build freely.
+- One island on which you build freely, with hills and details instead of a flat plate.
 
 **From Idle Kingdom Clicker**
-- Production runs by itself, also while the app is closed (up to a cap). Tapping speeds it up.
+- Production runs by itself, also while the app is closed. (The brief had a cap; it was [dropped](decisions.md).) Tapping speeds it up.
 - Basic buildings are replaced with better ones, and there is research.
 - Prestige: reset the world for a permanent multiplier.
 - Different worlds with their own shrines, see [prestige-and-research.md](prestige-and-research.md).
@@ -31,7 +31,7 @@ A single-player mobile browser game in low-poly 3D, seen from above. It merges t
 
 Anno is about balance: enough bakeries for the houses you have. Idle games are about growth: every number soon becomes a thousand times larger. A town you carefully arranged is also something you don't want to reset.
 
-**Proposal:** land is the scarce thing that joins both. Upgrades, shrines and prestige raise what one tile yields, so every run fits a bigger and richer town on the same island. The player always solves the same readable puzzle, "which chain is the bottleneck?", while the numbers grow.
+**Decided:** land is the scarce thing that joins both. Nothing else may become the real limit. Upgrades, shrines and prestige raise what one tile yields, so every run fits a bigger and richer town on the same island. The player always solves the same readable puzzle, "which chain is the bottleneck?", while the numbers grow.
 
 ## What a session should feel like (proposal)
 

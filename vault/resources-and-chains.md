@@ -3,23 +3,30 @@
 ## Brief
 
 - At most 3 steps per chain.
-- Production runs by itself, also while the app is closed, up to a cap. Tapping speeds it up.
+- Production runs by itself, also while the app is closed. Tapping speeds it up.
 - No manual logistics: goods move by themselves.
 - First version: 3 resources and one production chain.
 
+## Decided
+
+**First version: wheat > flour > bread,** with gold as currency.
+
+**Gold is not the only thing that counts later.** Gold comes from residents as tax. Other resources such as wood, planks or stone pay for buildings and upgrades. They come after the first version.
+
+**One shared store with limits.** Every good has an island-wide limit. When it is reached, production of that good pauses. The limit grows with the number of buildings that collect or make the good.
+
+**No cap on time away.** Production runs however long the app was closed. Nothing breaks:
+- Goods stop by themselves when the store is full.
+- Renown depends on residents, and no houses are built while the player is away. Waiting alone brings no large gain.
+- Gold keeps coming in, but prices rise so fast that a long absence buys only a few more steps.
+
 ## Proposals
-
-**First version: wheat > flour > bread.** These are the 3 resources. Gold is the currency and does not count as one. Residents eat bread and pay gold; gold buys buildings and land. Building materials such as planks come with the next chain.
-
-**One shared store.** Every good goes into one island-wide stock. Each good has a storage limit; when it is full, production of that good pauses. That keeps chains meaningful, because surplus has no use.
 
 **Show the balance, not just the stock.** For each good the player sees "made per minute" against "used per minute", with one clear mark on the bottleneck.
 
-**Nothing collapses.** When a need is not met, income and growth slow down. Nobody dies and no building is lost. A player who was away for a week comes back to a pause, never to a ruin.
-
 **Tapping.** Tapping a production building speeds it up for a short while and can be held down, so nobody has to tap fast. It should help in a session but never beat building well.
 
-**Offline.** Elapsed time is calculated from rates and the moments when a good runs out or fills up, not by replaying every tick. This is fast, exact and easy to test. A clock that was set back counts as zero time.
+**Calculating time away.** From rates and the moments when a good runs out or fills up, not by replaying every tick. This is fast, exact and works for a year as well as for a minute. A clock that was set back counts as zero time. On return, one short card shows what was made.
 
 ## Possible chains for later tiers
 

@@ -21,18 +21,32 @@
 
 **Paths appear by themselves** between neighboring tiles. The player never builds roads.
 
+**The island is not flat.** It has terrain and details.
+
+**At most one hard placement rule per building.** Placement gets a little strategy, but not much. The rule is written on the building's panel, and fitting tiles light up while placing.
+
 ## Proposals
 
 **Large tiles.** About 5 to 6 hexes fit across a phone screen, so each is easy to hit with a thumb. The island is only a few screens large.
 
 **Fewer, better buildings.** Aim for a few dozen buildings per town. Growth comes from upgrading in place.
 
-**Terrain decides what goes where.** Plains, forest, rock, coast and water. Most buildings stand on plains; later ones need their terrain, for example a woodcutter beside forest. This makes seeds and worlds matter. In the first version only plains can be built on, the rest shapes the island.
+**Three heights.** Coast, plain and hill, in low steps that never hide the tile behind. Rocks, trees, bushes and streams add detail. What can be built on must be clear at a glance.
 
-**One placement rule per building, at most.** It is written on the building's panel and shown on the map while placing.
-- A house must be within range of a marketplace.
-- A farm yields more for every wheat field that touches it, up to six. A field counts for every farm it touches, so nothing has to be assigned and compact patterns pay off.
-- Mill and bakery can stand anywhere.
+**Grades instead of endless levels.** Each building has about 3 grades, each with a visibly better model. The player replaces the basic one in place, one by one or all of a type at once. Endless levels would mean hundreds of taps per run. Growth beyond that comes from research, shrines and renown.
+
+**Placement rules of the first version**
+
+| Building | Rule |
+| --- | --- |
+| Marketplace | none |
+| House | within range of a marketplace |
+| Farm | on a plain |
+| Wheat field | touches a farm |
+| Mill | on a hill, for the wind |
+| Bakery | none |
+
+The only bonus from position: a farm yields more with each wheat field that touches it, up to six. A field counts for every farm it touches, so nothing has to be assigned.
 
 **One action per gesture.**
 - Tap a building: it gets a boost and a small panel opens at the bottom with its state and the upgrade button.
