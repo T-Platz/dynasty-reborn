@@ -6,15 +6,20 @@ Newest first. Each entry has a date and a reason. A changed decision gets a new 
 
 Each has a proposal. Nothing here is decided.
 
-1. **How long is a run, and how is rebuilding kept fun?** Proposal: days, with fewer but upgradable buildings. See [prestige-and-research.md](prestige-and-research.md).
-2. **Do shrines work in a range or for the whole island?** Proposal: in a range.
-3. **What unlocks a world, and what happens to the old one?** Proposal: the total of all prestige ever earned unlocks it, the multiplier counts everywhere, and only one world is active at a time.
-4. **Is research reset with each prestige?** Proposal: yes.
-5. **How much should position matter?** Proposal: market range and a few neighbor bonuses, roads only as decoration. See [buildings.md](buildings.md).
+1. **How long is a run?** Proposal: 3 to 5 days for the first, shorter ones later. See [prestige-and-research.md](prestige-and-research.md).
+2. **Do shrines work in a range or for the whole island?** Proposal: in a range of 2 tiles.
+3. **How do worlds work?** Proposal: the total of all prestige ever earned unlocks them, the multiplier counts everywhere, one world is active at a time and is chosen at the reset.
+4. **Is research reset with each prestige?** Proposal: yes. One project at a time, costs gold and real time.
+5. **Do terrain and placement rules matter?** Proposal: yes, with at most one rule per building. See [buildings.md](buildings.md).
 6. **Which 3 resources are in the first version?** Proposal: wheat, flour, bread, with gold as currency. See [resources-and-chains.md](resources-and-chains.md).
-7. **Square or hex tiles?** Proposal: square. See [buildings.md](buildings.md).
-8. **How long is the offline cap?** Proposal: long enough for a night, longer through research.
-9. **Language and name of the game?** Proposal: English, with all text in one file so that others can follow.
+7. **How long is the offline cap?** Proposal: one night, fixed at first. Longer as a lasting reward for reaching new worlds, not through research, because research is reset.
+8. **What is the story of a reset, and the name of the game?** Proposal: an heir of the dynasty sails to a new island, and the game keeps the name Dynasty Reborn. Text in English, in one file.
+
+## 2027-01-01: Hex tiles, one building per tile
+
+Every building takes exactly one hex, without exceptions. Land is claimed in the same tiles. Homes get denser as they grow, fields blend together, paths appear by themselves.
+*Reason:* small squares make the world large and placing tedious, large squares make the models too big. One tile per building is easy to handle, the space around a building looks natural in a hex, and six equal neighbors make ranges simple.
+*Price:* fewer streets and dense rows than in Anno. A look closer to a board game is fine.
 
 ## 2027-01-01: Scope of the game
 

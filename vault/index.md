@@ -2,13 +2,13 @@
 
 Read this first, then open only the files your task needs.
 
-**Status (2027-01-01):** Brainstorming. The brief is noted, no code exists yet. The open questions in [decisions.md](decisions.md) come next, then a short plan that needs an OK before building starts.
+**Status (2027-01-01):** Brainstorming. The brief is noted and hex tiles are decided; no code exists yet. The open questions in [decisions.md](decisions.md) come next, then a short plan that needs an OK before building starts.
 
 | File | What is in it |
 | --- | --- |
 | [vision.md](vision.md) | What the game is, what it takes from its two inspirations, what it leaves out |
 | [resources-and-chains.md](resources-and-chains.md) | Goods, production chains, tapping, offline production |
-| [buildings.md](buildings.md) | Grid, placement, land, upgrades |
+| [buildings.md](buildings.md) | Hex tiles, placement, land, terrain, upgrades |
 | [population.md](population.md) | Population tiers and their needs |
 | [prestige-and-research.md](prestige-and-research.md) | Prestige, worlds, seeds, shrines, research |
 | [art-and-models.md](art-and-models.md) | Style, models, performance budget, what we measured |

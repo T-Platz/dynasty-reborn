@@ -29,6 +29,10 @@ What follows from this:
 - **Colors do not match yet.** The buildings share cream walls, dark timber and wine-red roofs. The two trees are turquoise with salmon trunks and must be recolored.
 - **Proposal: shadows are redrawn only when the town changes,** and the picture only when something moves. This saves battery.
 
+## The tile as a stage
+
+Every building stands on one hex, see [buildings.md](buildings.md). The models have roughly square bases and leave about 40% of the tile free, so each building type needs a small surrounding of simple shapes. House tiles need several steps of density. The look may lean toward a board game.
+
 ## Also in the library
 
 medieval-harbor-port, medieval-gold-mine, medieval-fantasy-inn, medieval-horse-stable, medieval-bell-tower, low-poly-open-barn, low-poly-woolly-sheep, wooden-waterwheel, stone-altar, stone-pedestal-column (the last two could become shrines). There is no ordinary house, road, rock or bakery.
