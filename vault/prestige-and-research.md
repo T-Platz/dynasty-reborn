@@ -14,7 +14,7 @@ Design now, build later. The first version only has to leave room for it.
 
 **A run lasts 1 to 3 days** of short sessions. Later runs take about as long, at most slightly longer. They do not get shorter: a stronger dynasty gets further in the same time.
 
-**Renown is the multiplier.** It comes only from residents: how many, how happy, and of which rank. See [population.md](population.md).
+**Renown is the multiplier.** It comes only from residents: how many needs of how many people are met. See [population.md](population.md).
 
 **Worlds.** The total of all renown ever earned unlocks them and is never spent. The multiplier counts in every world. One world is active at a time and is chosen at the reset. Later worlds have better multipliers for gaining renown.
 
@@ -22,22 +22,30 @@ Design now, build later. The first version only has to leave room for it.
 
 **Shrines boost the whole island.** Each world has its own set, so each world favors different goods. A shrine works once the land below it is claimed. Where it stands still matters, because it has to be reached.
 
-**No strong local boosts.** Progress must be limited by tiles, never by special places. In Idle Kingdom Clicker, villages boost their surroundings so strongly that building elsewhere is pointless. A bonus that depends on position therefore stays small, and large multipliers always count for the whole island.
+**No plain multipliers on special tiles.** Progress must be limited by tiles, never by special places. In Idle Kingdom Clicker, villages boost their surroundings so strongly that building elsewhere is pointless. Bonuses between neighboring buildings are welcome and may be large, because the player can repeat them anywhere. See [buildings.md](buildings.md).
 
 **Research is permanent.** It unlocks new buildings and perks for all buildings of one type, never for a single building. It costs time and a currency of its own that is not gold. It should feel like alchemy.
 
-## Proposals
-
 **The currency: quintessence.** The word comes from alchemy. One alchemist's tower per island turns goods from the store into quintessence. The player chooses which good goes in; refined goods give more than raw ones. So surplus gets a use, and every chain feeds research. Residents are served first, so the tower never makes anyone hungry.
 
+## Proposals
+
 **One project at a time,** in real time. It goes on while the app is closed and through a reset.
+
+**Research has three kinds of projects.** None of them is required to meet a need, so nobody gets stuck. But they change how a town is played.
+
+| Kind | Examples |
+| --- | --- |
+| Discoveries: new buildings | a watermill for the coast, so mills no longer need hills; an orchard as a second source of food; a monument |
+| Recipes: perks for a building type | bakeries need less flour; a field counts double beside water; storehouses reach 3 tiles |
+| Comforts: less work in every run | start with more land; new buildings start at a higher level; houses promote themselves |
 
 **Three systems, three jobs**
 
 | System | Gives | Lasts |
 | --- | --- | --- |
 | Rank of the residents | the buildings a town *needs* for its next needs | one run |
-| Research | buildings that are *better* or new, perks per type | forever |
+| Research | *other* ways to build, perks per type, comfort | forever |
 | Renown | higher numbers for everything that is produced | forever |
 
 **How a run keeps its length.** Costs in a run rise faster than income, so that growth slows after 1 to 3 days. The economy tests include a simulated player who plays many runs in a row and checks the length. This must be tried before much content is built.

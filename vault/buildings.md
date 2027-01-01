@@ -25,6 +25,23 @@
 
 **At most one hard placement rule per building.** Placement gets a little strategy, but not much. The rule is written on the building's panel, and fitting tiles light up while placing.
 
+**Many levels.** Every building that produces can be upgraded far, with rising prices. A tap on the upgrade button buys one level. A long press opens a small menu with "max" and about three sensible goals, for example from level 35 to 40, 50 or 100.
+
+**Placement rules of the first version**
+
+| Building | Rule |
+| --- | --- |
+| Farm | on a plain |
+| Wheat field | touches a farm |
+| Mill | on a hill, for the wind |
+| Bakery, house, storehouse, marketplace | none |
+
+Ranges are no placement rules. A house without a marketplace nearby can be built, it just has an unmet need. A bakery without a storehouse gets a warning sign.
+
+**Good neighbors may help a lot.** A farm yields more with each wheat field that touches it, up to six. A field counts for every farm it touches. Such bonuses come from what the player builds, so they can be repeated anywhere. What we avoid is a plain multiplier on a few special tiles.
+
+A farm has only six sides, so a mill that touches it takes the place of a field. That is the kind of small decision we want.
+
 ## Proposals
 
 **Large tiles.** About 5 to 6 hexes fit across a phone screen, so each is easy to hit with a thumb. The island is only a few screens large.
@@ -33,20 +50,11 @@
 
 **Three heights.** Coast, plain and hill, in low steps that never hide the tile behind. Rocks, trees, bushes and streams add detail. What can be built on must be clear at a glance.
 
-**Grades instead of endless levels.** Each building has about 3 grades, each with a visibly better model. The player replaces the basic one in place, one by one or all of a type at once. Endless levels would mean hundreds of taps per run. Growth beyond that comes from research, shrines and renown.
+**Looks change at milestones.** A building gets a new, richer model at a few chosen levels. Milestones also give an extra push to production, so they are worth aiming for.
 
-**Placement rules of the first version**
+**Upgrade menu.** The steps in it are the next milestones and round numbers. A switch "all of this type" applies the choice to every bakery at once. A small arrow on the button hints at the long press.
 
-| Building | Rule |
-| --- | --- |
-| Marketplace | none |
-| House | within range of a marketplace |
-| Farm | on a plain |
-| Wheat field | touches a farm |
-| Mill | on a hill, for the wind |
-| Bakery | none |
-
-The only bonus from position: a farm yields more with each wheat field that touches it, up to six. A field counts for every farm it touches, so nothing has to be assigned.
+**Who has levels?** Farm, mill and bakery (more output), house (more residents), storehouse (higher limits). Fields grow with their farm. Public buildings have none.
 
 **One action per gesture.**
 - Tap a building: it gets a boost and a small panel opens at the bottom with its state and the upgrade button.

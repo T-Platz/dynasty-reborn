@@ -6,19 +6,42 @@ Newest first. Each entry has a date and a reason. A changed decision gets a new 
 
 Each has a proposal. Nothing here is decided.
 
-1. **Where does the research currency come from?** Proposal: an alchemist's tower turns goods into quintessence. See [prestige-and-research.md](prestige-and-research.md).
-2. **Who unlocks which building?** Proposal: ranks unlock what a town needs, research unlocks what is better.
-3. **How does a building improve within a run?** Proposal: about 3 grades with their own look, no endless levels. See [buildings.md](buildings.md).
-4. **Are the placement rules of the first version right?** Proposal: the table in [buildings.md](buildings.md).
-5. **Is happiness counted per rank, and how is renown calculated?** Proposal: in [population.md](population.md).
-6. **What does tapping do exactly?** Proposal: a short boost for the tapped building. See [resources-and-chains.md](resources-and-chains.md).
+1. **What does research unlock, if ranks unlock what is needed?** Proposal: discoveries, recipes and comforts. See [prestige-and-research.md](prestige-and-research.md).
+2. **How exactly do goods travel?** Proposal: directly between touching buildings, or through a storehouse within 2 tiles. See [resources-and-chains.md](resources-and-chains.md).
+3. **How do area needs fit happiness per rank?** Proposal: the share of residents in range counts. See [population.md](population.md).
+4. **Which buildings have levels, and what happens at milestones?** Proposal: in [buildings.md](buildings.md).
+
+## 2027-01-01: Renown is calculated from met needs
+
+Not from rank. Replaces the earlier proposal with a base value per rank.
+*Reason:* promotion only adds needs, so it can never lower renown. Simpler to explain as well.
+
+## 2027-01-01: Only collection buildings fill the store
+
+Production buildings may pass goods to each other directly, but only a storehouse brings goods into the shared store.
+*Reason:* gives layout a purpose and keeps a part of Anno without manual logistics.
+
+## 2027-01-01: Many levels per building
+
+One tap buys a level, a long press offers max and a few sensible goals.
+*Reason:* growing levels are the core of an idle game, and the menu avoids hundreds of taps.
+
+## 2027-01-01: Neighbor bonuses may be large
+
+Only plain multipliers on a limited set of tiles are ruled out.
+*Reason:* placement should be worth thinking about, and the player can repeat neighbor bonuses anywhere.
+
+## 2027-01-01: Quintessence, tapping, placement rules
+
+An alchemist's tower turns goods into quintessence, the currency of research. Tapping gives a building a short boost. The placement rules of the first version are those in [buildings.md](buildings.md).
+*Reason:* surplus gets a use, tapping stays pleasant, rules stay few.
 
 ## 2027-01-01: Runs of 1 to 3 days with equal length
 
 Later runs take as long as early ones, at most slightly longer.
 *Reason:* 3 to 5 days was too long for the owner. Equal length keeps the rhythm.
 
-## 2027-01-01: Shrines boost the whole island, no strong local boosts
+## 2027-01-01: Shrines boost the whole island
 
 *Reason:* very strong local boosts, like villages in Idle Kingdom Clicker, make all other tiles pointless and become the real limit. Tiles should be the limit.
 
@@ -34,7 +57,7 @@ Replaces the cap in the brief.
 
 ## 2027-01-01: Renown comes only from residents
 
-Number, happiness and rank count. Promoting residents never lowers it.
+Their number and met needs count. Promoting residents never lowers it.
 *Reason:* the best way to a good reset is a good town.
 
 ## 2027-01-01: Worlds, story and name
@@ -49,7 +72,7 @@ The island has heights and details. At most one hard placement rule per building
 
 ## 2027-01-01: Goods and resources
 
-The first version has wheat, flour and bread, and gold as currency. Later, other resources are needed as well. Store limits grow with the buildings that collect or make a good. Unmet needs never destroy anything.
+The first version has wheat, flour and bread, and gold as currency. Later, other resources are needed as well. Store limits grow with every collection building. Unmet needs never destroy anything.
 *Reason:* start small, but gold alone would be too thin in the long run.
 
 ## 2027-01-01: Hex tiles, one building per tile
