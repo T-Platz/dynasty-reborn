@@ -7,7 +7,8 @@
 - **Residents pay gold as tax.** They are not needed as workers.
 - **Unmet needs slow growth but never destroy anything.** Nobody falls back to a lower rank.
 - **Happiness is shown per rank,** not per house.
-- **Some needs work in an area.** A chapel serves the houses around it, not the whole island.
+- **Some needs work in an area.** A chapel serves the houses around it, not the whole island. For the rank, the share of its residents that are in range counts. The panel shows one line, for example "Chapel 80%", and tapping it marks the houses without a chapel on the map.
+- **Residents get all goods at a marketplace.** It hands out everything from the store, without a limit, to the houses in range. A house without one can be built, but its residents consume nothing and their needs for goods are not met.
 
 **Renown comes from met needs.** Every need gives renown, depending on how many residents have it and how well it is met:
 
@@ -19,21 +20,23 @@ The screen may stay simple, for example one number for the renown a reset would 
 
 ## Proposals
 
-**How area needs fit happiness per rank.** Every house is either in range of a chapel or not. For the rank, the need is met by the share of its residents that are in range. The panel shows one line, for example "Chapel 80%". Tapping the line marks the houses without a chapel on the map. So there is one number per rank, and the map shows where to act.
+**When a need is met**
 
 | Kind of need | Met when | Example |
 | --- | --- | --- |
-| Goods | the store has enough for everyone | bread, cloth |
-| Area | the house is in range of the building | marketplace, chapel |
+| Goods | the house has a marketplace in range and the store has enough | bread, cloth |
+| Area | the house is in range of the building | chapel |
+
+If the store has too little, all houses with a marketplace get the same share.
 
 Public buildings serve everyone in range, without a limit. Their price is the tile they stand on.
 
-**Each need has two values in the data files:** the tax and the renown it gives. So happier residents pay more.
+**Each need has two values in the data files:** the tax and the renown it gives. So happier residents pay more. On top of that, every resident pays a tiny base tax, so that a player without gold is never stuck.
 
 **Promotion is one tap.** A house can be promoted when its needs are met. It costs gold and, later, building materials. A second button promotes all that can be paid for. The house keeps its level.
 
 | Rank (working name) | Needs |
 | --- | --- |
-| Settlers | bread, marketplace |
+| Settlers | bread |
 | Artisans | Settlers' needs, cloth, chapel |
 | Notables | all of the above, tools or a luxury good, one more public building |

@@ -2,7 +2,7 @@
 
 Read this first, then open only the files your task needs.
 
-**Status (2027-01-01):** Brainstorming. Most of the design is decided; no code exists yet. The open questions in [decisions.md](decisions.md) come next, then a short plan that needs an OK before building starts.
+**Status (2027-01-01):** Brainstorming. The design of the first version is settled; no code exists yet. The plan in [roadmap.md](roadmap.md) waits for the OK of the project owner.
 
 | File | What is in it |
 | --- | --- |

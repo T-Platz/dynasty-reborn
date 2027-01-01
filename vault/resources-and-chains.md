@@ -15,7 +15,20 @@
 
 **One shared store with limits.** Every good has an island-wide limit. When it is reached, production of that good pauses.
 
-**Only collection buildings fill the store.** A bakery only bakes. A storehouse collects the bread of the buildings around it. Every storehouse raises the limits. Production buildings can also pass goods to each other directly, without a storehouse.
+**Only collection buildings fill the store.** A bakery only bakes. A storehouse collects the bread of the buildings around it. Every storehouse raises the limits.
+
+**How goods travel**
+
+| From | To | Needs a connection | Limit |
+| --- | --- | --- | --- |
+| producer | producer that uses the good | yes, close by | none: the receiver fetches what it needs to be fully busy |
+| producer | storehouse | yes, in range | **collecting power of the storehouse: the main bottleneck** |
+| storehouse | marketplace | no | none |
+| marketplace | residents | yes, house in range | none |
+
+So the player thinks about one thing: does everything that is made also get collected?
+
+Storehouses can be built in any number, and each costs a tile. So tiles stay the real limit.
 
 **Tapping** a production building speeds it up for a short while. Holding the finger down does the same as tapping fast.
 
@@ -28,11 +41,11 @@
 
 **Show the balance, not just the stock.** For each good the player sees "made per minute" against "used per minute", with one clear mark on the bottleneck.
 
-**How goods travel.** Two simple ways:
-1. **Direct:** a building hands its goods to a building that touches it and needs them. These goods skip the store.
-2. **Store:** a building in range of a storehouse puts goods into the store and takes goods from it. The range is 2 tiles, which is up to 18 tiles.
-
-Direct goods are used first. A building with neither way pauses and shows a clear sign. Residents get their goods from the store wherever they live. So a compact chain needs only one storehouse, at the bakery. A spread-out chain needs several, and each costs a tile. Storehouses can be built anywhere and in any number, so they never become the real limit.
+**Details of travel,** to be tuned while playing:
+- "Close by" means touching. A storehouse reaches 2 tiles at first; this may be too small. All ranges are numbers in the data files.
+- Goods from a neighbor are used first. What is missing comes from the store, if a storehouse is in range. Taking out does not use collecting power.
+- What a neighbor does not fetch goes to the storehouse. If nobody takes it, the producer slows down and shows a sign.
+- Goods in range of several storehouses go to the one with room to spare.
 
 **Carts are for the eye.** They show the traffic between buildings but cause no delay. That keeps the economy exact and easy to calculate for time away: only the store has stocks, direct goods are a plain flow.
 

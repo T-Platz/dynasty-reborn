@@ -4,12 +4,31 @@ Newest first. Each entry has a date and a reason. A changed decision gets a new 
 
 ## Open questions
 
-Each has a proposal. Nothing here is decided.
+None that block the first version. Left for later, when there is something to play:
 
-1. **What does research unlock, if ranks unlock what is needed?** Proposal: discoveries, recipes and comforts. See [prestige-and-research.md](prestige-and-research.md).
-2. **How exactly do goods travel?** Proposal: directly between touching buildings, or through a storehouse within 2 tiles. See [resources-and-chains.md](resources-and-chains.md).
-3. **How do area needs fit happiness per rank?** Proposal: the share of residents in range counts. See [population.md](population.md).
-4. **Which buildings have levels, and what happens at milestones?** Proposal: in [buildings.md](buildings.md).
+- Exact numbers, such as ranges, prices and milestone levels.
+- Names and needs of the second and third rank.
+- The list of research projects, shrines and worlds.
+
+## 2027-01-01: Goods reach residents through marketplaces
+
+Houses need a marketplace in range to consume anything. Storehouses and marketplaces need no connection. The limit of the economy is how much the storehouses can collect.
+*Reason:* it is clear where residents get their bread, and the player has one bottleneck to watch.
+
+## 2027-01-01: Endless milestones without new models
+
+Certain levels about double a building's effect. Looks are not tied to them.
+*Reason:* levels have no end, but models do.
+
+## 2027-01-01: Three kinds of research
+
+Discoveries, recipes and comforts. None is required to meet a need.
+*Reason:* ranks unlock what a town needs, research changes how it is played.
+
+## 2027-01-01: Area needs count by share
+
+A rank shows which share of its residents is in range of a public building.
+*Reason:* keeps chapels and the like without happiness per house.
 
 ## 2027-01-01: Renown is calculated from met needs
 

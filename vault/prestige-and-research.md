@@ -28,11 +28,9 @@ Design now, build later. The first version only has to leave room for it.
 
 **The currency: quintessence.** The word comes from alchemy. One alchemist's tower per island turns goods from the store into quintessence. The player chooses which good goes in; refined goods give more than raw ones. So surplus gets a use, and every chain feeds research. Residents are served first, so the tower never makes anyone hungry.
 
-## Proposals
-
 **One project at a time,** in real time. It goes on while the app is closed and through a reset.
 
-**Research has three kinds of projects.** None of them is required to meet a need, so nobody gets stuck. But they change how a town is played.
+**Research has three kinds of projects.** None of them is required to meet a need, so nobody gets stuck. But they change how a town is played. A good project changes a rule or opens a new way to build; a flat "10% more" is not interesting enough. The examples set the direction, more are needed later.
 
 | Kind | Examples |
 | --- | --- |
@@ -47,6 +45,8 @@ Design now, build later. The first version only has to leave room for it.
 | Rank of the residents | the buildings a town *needs* for its next needs | one run |
 | Research | *other* ways to build, perks per type, comfort | forever |
 | Renown | higher numbers for everything that is produced | forever |
+
+## Proposals
 
 **How a run keeps its length.** Costs in a run rise faster than income, so that growth slows after 1 to 3 days. The economy tests include a simulated player who plays many runs in a row and checks the length. This must be tried before much content is built.
 
