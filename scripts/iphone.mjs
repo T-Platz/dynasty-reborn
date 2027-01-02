@@ -1,4 +1,4 @@
-// A trial with Apple's simulated iPhone 18 Pro and its real Safari. Run `npm run build` first.
+// A trial with Apple's simulated iPhone 17 Pro and its real Safari. Run `npm run build` first.
 //   node scripts/iphone.mjs bench  the gestures below in Chromium's test bench, to compare with (writes bench.json)
 //   node scripts/iphone.mjs PART   one part of the trial in the simulator: only on a Mac with Xcode. The parts and their
 //                                  order: .github/workflows/iphone.yml. Each is a step of its own there, because the
@@ -14,7 +14,7 @@ import { promisify } from "node:util";
 import { inflateSync } from "node:zlib";
 import { openPhone, ROOT, serveDist } from "./phone.mjs";
 
-const DEVICE = "iPhone 18 Pro";
+const DEVICE = "iPhone 17 Pro";
 const DRIVER_PORT = 4447;
 const OUT = join(ROOT, "screenshots");
 const BENCH = join(OUT, "bench.json");

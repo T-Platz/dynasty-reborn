@@ -1,4 +1,4 @@
-# A trial: the built game in Apple's simulated iPhone 18 Pro with the real Safari (item 3.5 of the plan).
+# A trial: the built game in Apple's simulated iPhone 17 Pro with the real Safari (item 3.5 of the plan).
 # What it does and prints: scripts/iphone.mjs. Publishing does not wait for it.
 #
 # The simulator can stall the whole machine, and then a job loses its log. So every part is a step of its own, the
@@ -17,8 +17,8 @@ permissions:
 
 jobs:
   iphone:
-    # macOS with Xcode 27 and the iPhone 18 Pro. The standard size is free for public repositories, "-xlarge" is not.
-    runs-on: xcode-27
+    # macOS 26 with iOS 26: with iOS 27 and the iPhone 18 Pro, two runs drowned this small machine. The standard size is free for public repositories, "-xlarge" is not.
+    runs-on: macos-26
     timeout-minutes: 15
     env:
       PLAYWRIGHT_VERSION: 1.63.0   # as in deploy.yml
@@ -54,7 +54,6 @@ jobs:
       - name: Versions and simulators
         timeout-minutes: 5
         run: |
-          sudo xcode-select -s /Applications/Xcode_27.2.app
           node scripts/iphone.mjs list
       - name: Boot the iPhone
         id: boot

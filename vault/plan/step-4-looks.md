@@ -20,6 +20,9 @@ All items: read [art and models](../art-and-models.md) first and load the skills
 
 **Known from a trial:** about 1,500 triangles look almost like the original. At 800, roofs get holes. The sails of the windmill suffer in any case: take them out and build them from simple shapes, which also lets them turn.
 
+- All models are loaded before the first building is drawn, because the looks in `src/view/looks/` need their shapes at once. So this item also adds the loading, with a small bar on the start page.
+- Budget: with the simple shapes, 200 buildings take about 154,000 triangles. The models replace these, they do not come on top.
+
 **Done when**
 - All light files together are smaller than 500 kilobytes.
 - At phone size, nobody can tell which version is which.
@@ -72,6 +75,8 @@ Comes before the other items, because they all use these colors.
 - The farm uses the light farmstead. The rest of its tile gets a fence, hay and a vegetable patch.
 - Neighboring fields blend into one: rows run on across the edge, fences and field margins only at the outside.
 - Wheat grows from green to gold and is cut, in a slow rhythm. A field without a farm lies bare.
+
+**To solve first:** a look knows nothing about time and cannot bring its own material. Growing wheat (here) and smoke (4.7) need a small addition in `src/view/buildings.ts`.
 
 **Done when**
 - One, two, three in a triangle, and seven fields each look like one piece.
