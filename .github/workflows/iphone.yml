@@ -1,8 +1,5 @@
-# A trial: the built game in Apple's simulated iPhone 17 Pro with the real Safari (item 3.5 of the plan).
-# What it does and prints: scripts/iphone.mjs. Publishing does not wait for it.
-#
-# The simulator can stall the whole machine, and then a job loses its log. So every part is a step of its own, the
-# machine is relieved before the simulator boots, and a watchdog stops the simulator when the machine stops answering.
+# A last look before publishing: the built game in Apple's simulated iPhone 17 Pro with iOS 26 and the real Safari.
+# What it checks and what a red run means: scripts/iphone.mjs. Publishing does not wait for it.
 name: iPhone simulator
 
 on:
@@ -10,25 +7,21 @@ on:
     paths:
       - .github/workflows/iphone.yml
       - scripts/iphone.mjs
-  workflow_dispatch:   # GitHub offers this once the file is on main
+  workflow_dispatch:   # by hand, on the branch that is about to be merged. GitHub offers it once this file is on main
 
 permissions:
   contents: read
 
 jobs:
   iphone:
-    # macOS 26 with iOS 26: with iOS 27 and the iPhone 18 Pro, two runs drowned this small machine. The standard size is free for public repositories, "-xlarge" is not.
+    # The standard size is free for public repositories, "-xlarge" is not.
     runs-on: macos-26
     timeout-minutes: 15
-    env:
-      PLAYWRIGHT_VERSION: 1.63.0   # as in deploy.yml
     steps:
-      # Spotlight would index all that follows. The parts of the trial stop by themselves at TRIAL_DEADLINE.
-      - name: Start the clock, no search index
-        timeout-minutes: 2
-        run: |
-          echo "TRIAL_DEADLINE=$(($(date +%s) + 780))" >> "$GITHUB_ENV"
-          sudo mdutil -a -i off || true
+      # Spotlight would index all that follows.
+      - name: No search index
+        timeout-minutes: 1
+        run: sudo mdutil -a -i off || true
       # This repository uses SHA-256 commit ids. Version 5 cannot check those out.
       - uses: actions/checkout@v6
         timeout-minutes: 2
@@ -41,45 +34,10 @@ jobs:
         timeout-minutes: 2
       - run: npm run build
         timeout-minutes: 2
-      # Chromium's answers to the same gestures, so that one log shows both. Done before the simulator, which takes
-      # the whole machine. Without it the trial goes on and only has nothing to compare with.
-      - name: The gestures in Chromium
-        continue-on-error: true
-        timeout-minutes: 2
-        run: |
-          npm install --global "playwright@$PLAYWRIGHT_VERSION"
-          playwright install --only-shell chromium
-          node scripts/iphone.mjs bench
-      # The limits of the steps are above those in the script, which says where it stopped.
-      - name: Versions and simulators
-        timeout-minutes: 5
-        run: |
-          node scripts/iphone.mjs list
-      - name: Boot the iPhone
-        id: boot
-        timeout-minutes: 9
-        run: node scripts/iphone.mjs boot
-      - name: Open the game in Safari
-        timeout-minutes: 3
-        run: node scripts/iphone.mjs open
-      # Also when Safari did not show the page by itself: the remote control may still work.
-      - name: Start the remote control
-        id: remote
-        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
-        timeout-minutes: 5
-        run: node scripts/iphone.mjs remote
-      - name: Tap and drag on the game
-        if: ${{ !cancelled() && steps.remote.outcome == 'success' }}
-        timeout-minutes: 4
-        run: node scripts/iphone.mjs game
-      - name: Gestures on the probe pages
-        if: ${{ !cancelled() && steps.remote.outcome == 'success' }}
-        timeout-minutes: 5
-        run: node scripts/iphone.mjs probes
-      - name: What else there is to know
-        if: failure()
-        timeout-minutes: 2
-        run: node scripts/iphone.mjs diagnose
+      # The script stops by itself after 11 minutes and then says what happened.
+      - name: The game in the simulated iPhone
+        timeout-minutes: 12
+        run: node scripts/iphone.mjs
       - if: always()
         uses: actions/upload-artifact@v7
         timeout-minutes: 2

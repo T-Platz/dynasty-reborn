@@ -10,6 +10,14 @@ None that block steps 2 and 3. Left for later, when there is something to play:
 - Names and needs of the second and third rank.
 - The list of research projects, shrines and worlds.
 
+## 2027-01-02: The simulated iPhone is a 17 Pro with iOS 26
+
+A job on GitHub opens the built game in Apple's simulated iPhone with the real Safari, takes pictures, collects errors and does one tap, one drag, a double tap and a long press. It runs when its files change and by hand as a last look before publishing; publishing does not wait for it. What it judges: top of [iphone.mjs](../scripts/iphone.mjs).
+
+Tried on GitHub's free Mac (3 cores, 7 GB): the iPhone 18 Pro with iOS 27.0 froze the whole machine and the log was lost. With iOS 27.2 it started in about 3 minutes, but the machine stayed overloaded and Safari never loaded the page. The iPhone 17 Pro with iOS 26.5 got through in 7 minutes, with comparisons that have been dropped since.
+
+*Reason:* a check that runs is worth more than the newest model, and a bigger Mac costs money. Try the iPhone 18 Pro again when there is an iOS 27 newer than 27.2 or a bigger free Mac, and in any case when GitHub drops iOS 26 (the job then says so). The iPhone 18 Pro itself is still covered by our own bench and by [the real phone](plan/on-the-iphone.md).
+
 ## 2027-01-02: Seven small choices, and the start of steps 2 and 3
 
 See "Small choices" in the [plan](plan.md). The owner changed three of them: tapping speeds up production only, removing a building gives back 50% (a number in the data files), and turning the view is wanted later.
