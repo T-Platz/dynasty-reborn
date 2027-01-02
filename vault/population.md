@@ -29,7 +29,7 @@ The screen may stay simple, for example one number for the renown a reset would 
 
 Public buildings serve everyone in range, without a limit. Their price is the tile they stand on.
 
-**Each need has two values in the data files:** the tax and the renown it gives. So happier residents pay more.
+**Each need has two values in the data files:** the tax and the renown it gives. So happier residents pay more. Base tax, bread need and bread tax are in [rules.ts](../src/data/rules.ts), residents per house in [buildings.ts](../src/data/buildings.ts). The renown value comes with prestige.
 
 ## Proposals
 

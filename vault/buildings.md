@@ -61,6 +61,10 @@ A farm has only six sides, so every other building that touches it takes the pla
 - Removing gives back half of the price.
 - Pinching needs two hands. Double-tap-and-drag zooms with one thumb as well.
 
+## Numbers
+
+Prices, levels and placement rules of each building are in [buildings.ts](../src/data/buildings.ts). Land price, starting gold, milestones and the share that comes back on removal are in [rules.ts](../src/data/rules.ts).
+
 ## Proposals
 
 **Looks.** One model per building is enough. Only house clusters get denser, in a few steps, and stay at the densest one.

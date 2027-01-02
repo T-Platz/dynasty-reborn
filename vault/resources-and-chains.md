@@ -65,4 +65,4 @@ Chosen because matching free models exist, see [art-and-models.md](art-and-model
 | wool > cloth | Need of a later tier |
 | ore > iron > tools | Need of a later tier or building material |
 
-Exact recipes and rates will live in the data files.
+Exact numbers live in the data files: recipes and rates in [buildings.ts](../src/data/buildings.ts), ranges, yard size and tapping in [rules.ts](../src/data/rules.ts), the goods in [goods.ts](../src/data/goods.ts).
