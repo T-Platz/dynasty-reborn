@@ -7,3 +7,9 @@ The final feedback for every accepted item, newest step last. "Later" lists what
 - **Good:** small and readable. One source for goods and chain order. The guard catches every forbidden import and call that the review tried.
 - **Later:** the guard test does not notice `fetch`, `location`, `const { random } = Math` or files that are not `.ts`.
 - **Watch in 2.15:** holding a building for 3 seconds already fills its 30 seconds of speed-up, so a busy player could keep many buildings doubled.
+
+## 2.5 Who is connected with whom: 8/10
+
+- **Good:** short, follows the data files, agrees with an independent check of 3,000 random towns.
+- **Done while merging:** the tests missed some wrong links, for example only the nearest storehouse being listed. A test was added.
+- **Later:** the marketplace is the only building found by its name, because the data has no property for it.

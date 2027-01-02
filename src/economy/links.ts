@@ -4,7 +4,7 @@ import { distance } from "../grid/hex";
 import type { Building } from "./types";
 
 /**
- * Who is connected with whom. Every field has one list for each building, in the order of `buildings`,
+ * Who is connected with whom. Every property has one list for each building, in the order of `buildings`,
  * and a list holds positions in `buildings`, nearest first. A list that does not fit a building is empty.
  */
 export interface Links {
@@ -12,7 +12,7 @@ export interface Links {
   fields: number[][];
   /** Field: the farms that it touches. */
   farms: number[][];
-  /** Producer with an ingredient: the producers of it in range. */
+  /** Producer with an ingredient: the producers of it in range. Goods flow the other way, so `share` needs this turned round. */
   suppliers: number[][];
   /** Producer: the storehouses in range. */
   storehouses: number[][];

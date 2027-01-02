@@ -73,6 +73,20 @@ describe("links", () => {
     expect(links.farms).toEqual([[], [], [0, 1], [0]]);
   });
 
+  it("lists every partner in range and nobody else", () => {
+    // The middle is surrounded by one of every other type, and three partners stand one step further.
+    const partners = (from: BuildingType, partner: BuildingType, list: keyof Links) => {
+      const others = TYPES.filter(type => type !== partner);
+      const further = ring(2).slice(0, 3).map((hex): [BuildingType, Hex] => [partner, hex]);
+      const touching = others.map((type, i): [BuildingType, Hex] => [type, ring(1)[i]!]);
+      const found = findLinks(town([from, MIDDLE], ...touching, ...further))[list][0];
+      expect(found, `${partner} near ${from}`).toEqual([0, 1, 2].map(i => i + 1 + others.length));
+    };
+    partners("bakery", "storehouse", "storehouses");
+    partners("house", "marketplace", "marketplaces");
+    partners("mill", "farm", "suppliers");
+  });
+
   it("gives a building no list that does not fit it", () => {
     const around = ring(1);
     const buildings = town(...TYPES.map((type, i): [BuildingType, Hex] => [type, i < around.length ? around[i]! : MIDDLE]));

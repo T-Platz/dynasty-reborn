@@ -35,7 +35,7 @@ Status: open, in work, done. Items marked with ⚠ are very complex: Opus builds
 | 2.2 Safari's engine on GitHub | 2.1 | open |
 | 2.3 Shared types and data files | | done |
 | 2.4 Levels and prices | 2.3 | open |
-| 2.5 Who is connected with whom | 2.3 | open |
+| 2.5 Who is connected with whom | 2.3 | done |
 | 2.6 Where may I build and claim? | 2.3 | open |
 | 2.7 Fair sharing | 2.3 | open |
 | 2.8 Save format | 2.3 | open |
