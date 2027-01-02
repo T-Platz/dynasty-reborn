@@ -134,6 +134,10 @@ GitHub has computers with Apple's iPhone simulator, including the iPhone 18 Pro 
 
 **Not here:** the menu on a long press (3.12), the moving itself (3.13).
 
+**Known from earlier items**
+- How a panel is opened, filled and updated is described at the top of `src/ui/sheet.ts` and `frame.ts`.
+- As a Safari tab, half a screen is only 340 points high. The main action must be visible there without scrolling.
+
 **Done when**
 - The demo shows every type in every state, with each sign.
 
@@ -158,6 +162,9 @@ GitHub has computers with Apple's iPhone simulator, including the iPhone 18 Pro 
 - After more than one minute away: how long, how much gold, what was made, and one useful hint, for example which store was full first.
 - One tap closes it. It never covers the gold counter, which counts up visibly.
 
+**Known from earlier items**
+- The card belongs into `frame.tray`, the place above the buttons. A sheet would close at the first tap on the map.
+
 **Done when**
 - The demo shows 2 minutes, one night and 3 weeks.
 
@@ -172,6 +179,12 @@ Until now every part lived on its own demo page. From here on there is one real 
 - `main.ts` starts a new town or the saved one, draws it and opens the panels: "Town" the town panel, a tap on a building its panel, a return the welcome card.
 - For 3.12 to 3.16 it prepares their files, almost empty but already connected: `src/ui/upgrade-menu.ts`, `build-bar.ts`, `place-mode.ts`, `land-mode.ts`, `look-mode.ts`, `src/view/boost.ts`, `signs.ts`. So none of these items has to touch `main.ts`.
 - With `?test` in the address, the page offers game and view to the checks. So a check can load any town and ask where a tile is on the screen.
+
+**Known from earlier items**
+- The stage gets `fog: null`, because the camera stands farther away than the fog begins. The sun needs a `shadowRadius` of about 40.
+- When a sheet opens or closes, `cover(top, bottom)` of the camera gets the final height once, then `keepVisible(spot)`, but only about 0.3 seconds after the last tap. Otherwise a second quick tap hits something else.
+- The camera says whether anything moves. Draw only then, or when the town changes: this saves battery. The loop of the kit always draws.
+- Menus need `touch-action: manipulation`.
 
 **Done when**
 - The check loads a town, drags, zooms, opens each panel by touch, and finds the town again after reloading the page.
@@ -188,6 +201,11 @@ Until now every part lived on its own demo page. From here on there is one real 
 - What is too expensive is gray but still shows its price.
 - Milestones are marked, because they double the effect.
 
+**Known from earlier items**
+- `frame.popup(menu, button)` is the place for the menu. Remove it in `closed()` of the panel.
+- A button with `data-hold` neither scrolls nor closes the sheet while it is held.
+- After a hold, a `click` still follows when the finger lifts. It must not buy a level on top.
+
 **Done when**
 - From level 35, the menu offers 40, 50, 100 and max.
 - The check covers tap, long press, sliding and letting go outside. No text gets selected, no system menu opens.
@@ -203,6 +221,10 @@ Until now every part lived on its own demo page. From here on there is one real 
 - Fields and houses stay chosen for the next one. The others return to the map.
 - Moving, started from the building panel, works in the same way.
 
+**Known from earlier items**
+- The row of buildings belongs into `frame.tray`. `demos/frame.html?row` shows its look.
+- For a building that is being moved, `fits` and `fittingTiles` take its id.
+
 **Done when**
 - The check builds all seven types and moves one, by touch only.
 - Each refused tile gives the right reason.
@@ -217,6 +239,9 @@ Until now every part lived on its own demo page. From here on there is one real 
 - A tap chooses a tile and says what it is good for. Confirming claims it. The mode stays active.
 - The new tile changes its color in a short wave.
 
+**Known from earlier items**
+- The price and the button belong into `frame.tray`, see `demos/frame.html?mode`.
+
 **Done when**
 - The check claims five tiles in a row by touch. The price rises each time and is right.
 
@@ -229,6 +254,10 @@ Until now every part lived on its own demo page. From here on there is one real 
 - Works for farm, mill and bakery. For others, only the panel opens.
 - The building bounces with every push. A ring around it shows how long it lasts.
 - Dragging the map never speeds anything up by accident.
+
+**Known from earlier items**
+- The second tap must not hit the panel that the first one opened. So a producer's panel opens about 0.3 seconds after the tap, and only if no further tap follows: whoever taps quickly wants speed, not a panel. Other buildings open it at once.
+- Holding for 3 seconds already fills up the speed-up. After that the ring stays full.
 
 **Done when**
 - Holding for 5 seconds has the same effect as tapping quickly for 5 seconds.
@@ -243,6 +272,9 @@ Until now every part lived on its own demo page. From here on there is one real 
 - It appears only after the problem has lasted 3 seconds, so that nothing flickers.
 - "Store full" looks calm, real problems catch the eye.
 - All signs together need one draw call.
+
+**Known from earlier items**
+- The view may not use `ui`. So the icons are handed over when the signs are created.
 
 **Done when**
 - In a town with 100 buildings, all problems can be found at a glance, and nothing blinks.
@@ -259,4 +291,4 @@ Until now every part lived on its own demo page. From here on there is one real 
 **Done when**
 - The check passes in both modes, and with Safari's engine on GitHub.
 - The game starts in less than 3 seconds.
-- The coordinator has played it with the bench and looked at every screen. Then the project owner sees the pictures, gives the OK to publish, and tries it on their phone.
+- The coordinator has played it with the bench and looked at every screen. Then the project owner sees the pictures, gives the OK to publish, and tries it on their phone with the [list for the iPhone](on-the-iphone.md).

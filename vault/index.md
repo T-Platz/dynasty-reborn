@@ -20,6 +20,7 @@ Read this first, then open only the files your task needs.
 | [plan/step-3-island.md](plan/step-3-island.md) | Items 3.1 to 3.17 |
 | [plan/step-4-looks.md](plan/step-4-looks.md) | Items 4.1 to 4.13 |
 | [plan/step-5-polish.md](plan/step-5-polish.md) | Items 5.1 to 5.9 |
+| [plan/on-the-iphone.md](plan/on-the-iphone.md) | What only a real iPhone can prove |
 | [reviews.md](reviews.md) | Final review of every accepted item, and what could be polished later |
 | [architecture.md](architecture.md) | Parts of the code, the contract between them, how a second and time away are calculated |
 | [ideas.md](ideas.md) | Ideas that are not planned |

@@ -82,3 +82,11 @@ Accepted after 2 reviews.
 - **Good:** every push is now played with Safari's engine too, in about a minute. It draws the same colors in the same places as Chromium, and publishing waits for it.
 - **Good to know:** the fingers there are artificial, and there are no safe areas. What that cannot prove is written at the top of `scripts/phone.mjs`. Only a real iPhone or the simulator (3.5) can.
 - **Later:** nothing notices when the versions on GitHub get old.
+
+## 3.4 Frame and style of the screen: 9/10
+
+Accepted after 2 reviews.
+
+- **Good:** looks like a good board game of timber and parchment, with one clear wine red action. Contrast of at least 5.5 to 1, buttons of at least 48 points. Touches beside the parts reach the map. A new panel takes a few lines.
+- **Round 1 (7/10):** a slightly crooked swipe did not close the sheet, and a long price spilled out of its tile.
+- **Later:** a thumb that pulls in a wide arc (50 degrees aside) does not close the sheet. The check does not prove that scrolling starts at once.
