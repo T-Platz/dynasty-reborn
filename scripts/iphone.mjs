@@ -1,10 +1,12 @@
 // A trial with Apple's simulated iPhone 18 Pro and its real Safari. Run `npm run build` first.
 //   node scripts/iphone.mjs bench  the gestures below in Chromium's test bench, to compare with (writes bench.json)
-//   node scripts/iphone.mjs        the same in the simulator: only on a Mac with Xcode, see .github/workflows/iphone.yml
+//   node scripts/iphone.mjs PART   one part of the trial in the simulator: only on a Mac with Xcode. The parts and their
+//                                  order: .github/workflows/iphone.yml. Each is a step of its own there, because the
+//                                  simulator can stall the whole machine, and then only finished steps may keep a log.
 // Everything worth knowing goes to the log, pictures go to screenshots/. No packages: Safari is driven through its own
 // WebDriver server, safaridriver, with plain requests.
 import { execFile, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { cpus, homedir, loadavg, totalmem } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -14,9 +16,13 @@ import { openPhone, ROOT, serveDist } from "./phone.mjs";
 
 const DEVICE = "iPhone 18 Pro";
 const DRIVER_PORT = 4447;
-const LIMIT = 630;   // seconds for the whole trial, below the limit of the workflow step, so that the summary is printed
 const OUT = join(ROOT, "screenshots");
 const BENCH = join(OUT, "bench.json");
+const STATE = join(OUT, "state.json");      // what one part leaves for the next
+const WATCHLOG = join(OUT, "watchdog.log");
+const DRIVERLOG = join(OUT, "safaridriver.log");
+// When the trial must be over, so that the job ends by itself. Set by the workflow, in seconds since 1970.
+const DEADLINE = Number(process.env.TRIAL_DEADLINE || Infinity) * 1000;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // In the page. `watch` runs before the game does and cannot use anything outside itself.
@@ -240,7 +246,8 @@ function lookAt(file) {
 // The simulator
 
 const began = Date.now(), times = [], problems = [];
-let current = "start";
+let current = "start", state = {};
+const keep = more => writeFileSync(STATE, JSON.stringify(Object.assign(state, more)));
 const since = from => ((Date.now() - from) / 1000).toFixed(1);
 const load = () => loadavg().map(value => value.toFixed(0)).join(" ");
 
@@ -254,18 +261,18 @@ async function step(name, seconds, work, { optional = false, ends = () => false 
   current = name;
   console.log(`\n=== ${name} (at most ${seconds} s; ${since(began)} s so far, load ${load()})`);
   const from = Date.now();
-  let timer, state = "ok";
+  let timer, outcome = "ok";
   try {
     const late = new Promise((_, fail) => timer = setTimeout(fail, seconds * 1000, new Error(`not done after ${seconds} s`)));
     return await Promise.race([work(), late]);
   } catch (error) {
-    state = optional && !hung(error) ? "no" : "FAILED";
-    if (state === "FAILED") problems.push(`${name}: ${error.message}`);
-    console.log(`${state === "no" ? "Not possible" : "FAILED"}: ${error.message}`);
+    outcome = optional && !hung(error) ? "no" : "FAILED";
+    if (outcome === "FAILED") problems.push(`${name}: ${error.message}`);
+    console.log(`${outcome === "no" ? "Not possible" : "FAILED"}: ${error.message}`);
     if (ends(error)) throw error;
   } finally {
     clearTimeout(timer);
-    times.push(`${since(from).padStart(6)} s  ${state.padEnd(6)}  ${name}`);
+    times.push(`${since(from).padStart(6)} s  ${outcome.padEnd(6)}  ${name}`);
   }
 }
 
@@ -291,6 +298,13 @@ function stream(command, args, seconds) {
   });
 }
 const busiest = async () => console.log((await output("ps", ["-Ao", "pcpu,pmem,comm", "-r"]).catch(error => error.message)).split("\n").slice(0, 12).join("\n"));
+
+/** The load of the machine and how much memory is left: the standard Mac has little of both. */
+async function health() {
+  const memory = await output("memory_pressure", ["-Q"], 10).then(text => text.match(/free percentage: (\d+%)/)[1], () => "?");
+  const swap = await output("sysctl", ["-n", "vm.swapusage"], 10).then(text => text.match(/used = (\S+)/)[1], () => "?");
+  return `load ${load()}, memory free ${memory}, swap used ${swap}`;
+}
 
 async function chooseDevice() {
   const [, xcode] = (await output("xcodebuild", ["-version"], 60)).match(/Xcode ([\d.]+)/);
@@ -425,8 +439,229 @@ async function screenPicture(udid, name) {
 
 const printEnvironment = environment => Object.entries(environment).forEach(([key, value]) => console.log(`  ${key}: ${value}`));
 
-async function diagnose(udid) {
+// ---------------------------------------------------------------------------------------------------------------------
+// The watchdog, a process of its own. It stops the simulator and safaridriver before they can take the job with them.
+
+const HIGH_LOAD = 400;   // booting alone can reach a few hundred for a while; staying above this never ended well
+
+async function killSimulator() {
+  // First without asking anybody: a stalled machine may never answer simctl.
+  await show("pkill", ["-9", "-f", "launchd_sim"], 20);
+  await show("pkill", ["-9", "safaridriver"], 20);
+  await show("xcrun", ["simctl", "shutdown", "all"], 40);
+}
+
+async function watchdog() {
+  const note = text => appendFileSync(WATCHLOG, `${new Date().toISOString().slice(11, 19)} ${text}\n`);
+  await show("sudo", ["-n", "renice", "-15", "-p", String(process.pid)], 10);
+  let last = Date.now(), high = 0;
+  for (let round = 0; ; round++) {
+    await sleep(5000);
+    const late = Date.now() - last - 5000, from = Date.now();
+    await output("/usr/bin/true", [], 60).catch(() => {});
+    const answer = Date.now() - from;
+    high = loadavg()[0] > HIGH_LOAD ? high + 1 : 0;
+    const why = answer > 15_000 ? `a command took ${answer} ms`
+      : late > 30_000 ? `the watchdog woke ${late} ms late`
+      : high >= 36 ? `the load stayed above ${HIGH_LOAD} for three minutes`
+      : Date.now() > DEADLINE + 20_000 ? "the time of the trial is over" : "";
+    if (round % 3 === 0 || why) note(`${await health()}, a command takes ${answer} ms`);
+    last = Date.now();
+    if (why) {
+      note(`STOPPED the simulator and safaridriver: ${why}`);
+      await killSimulator();
+      return;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The parts of the trial
+
+async function list() {
+  spawn(process.execPath, [process.argv[1], "watch"], { detached: true, stdio: "ignore" }).unref();
+  await step("versions", 60, async () => {
+    console.log(`Runner image ${process.env.ImageOS} ${process.env.ImageVersion}, Node ${process.version}, `
+      + `${cpus().length} cores, ${(totalmem() / 2 ** 30).toFixed(0)} GB`);
+    await show("sw_vers", []);
+    await show("xcode-select", ["-p"]);
+    await show("xcodebuild", ["-version"], 40);
+    await show("safaridriver", ["--version"]);
+    await show("mdutil", ["-s", "/"], 10);
+  });
+  await step("list the simulators", 150, async () => {
+    await show("xcrun", ["simctl", "list", "runtimes"], 60);
+    await show("xcrun", ["simctl", "list", "devices", "available"], 40);
+    const { name, udid, ios } = await chooseDevice();
+    keep({ name, udid, ios });
+  }, { ends: () => true });
+  await step("what runs before the simulator", 30, busiest);
+}
+
+// Daemons of the simulated iPhone that a browser does not need. Right after a boot they are most of the load. launchd in
+// the simulator reads this list when it starts and leaves them out.
+const NOT_NEEDED = `apsd chronod amsengagementd amsondevicestoraged appstored itunescloudd financed ap.adprivacyd
+  ap.promotedcontentd siriinferenced siriactionsd intelligenceplatformd intelligencecontextd intelligenceflowd
+  textunderstandingd suggestd parsecd cloudd bird icloudmailagent email.maild dataaccess.dataaccessd weatherd
+  familycircled ScreenTimeAgent UsageTrackingAgent photoanalysisd mediaanalysisd spotlightknowledged
+  spotlightknowledged.updater healthappd activityawardsd activitysharingd fitnesscoachingd homed homeeventsd
+  geoanalyticsd diagnosticextensionsd`.split(/\s+/).map(name => `com.apple.${name}`);
+
+function quiet(udid) {
+  const folder = `/private/var/tmp/com.apple.CoreSimulator.SimDevice.${udid}`;
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
+  const file = join(folder, "disabled.plist");
+  console.log(`${existsSync(file) ? "Replacing" : "Writing"} ${file}: ${NOT_NEEDED.length} services off`);
+  writeFileSync(file, `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>\n`
+    + NOT_NEEDED.map(name => `<key>${name}</key><true/>`).join("\n") + "\n</dict></plist>\n");
+}
+
+async function boot() {
+  const { udid } = state;
+  await step("lighten the load", 60, async () => {
+    await show("xcrun", ["simctl", "shutdown", "all"], 30);
+    quiet(udid);
+    // The runner's own programs go first, so that they can still report when the simulator takes the machine.
+    const runner = (await output("pgrep", ["-f", "Runner\\.(Listener|Worker)"], 10).catch(() => "")).split("\n").filter(Boolean);
+    if (runner.length) await show("sudo", ["-n", "renice", "-15", "-p", ...runner], 10);
+  });
+  try {
+    // Boots and reports its progress until the system is up.
+    await step("boot", 300, () => stream("xcrun", ["simctl", "bootstatus", udid, "-b"], 299), { ends: () => true });
+  } catch (error) {
+    await busiest();
+    await killSimulator();
+    throw error;
+  }
+  await step("animations off", 20, () =>
+    show("xcrun", ["simctl", "spawn", udid, "defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", "true"], 15), { optional: true });
+  await step("services left out", 30, async () => {
+    const running = (await output("xcrun", ["simctl", "spawn", udid, "launchctl", "list"], 25)).split("\n")
+      .filter(line => NOT_NEEDED.includes(line.split("\t")[2]) && !line.startsWith("-"));
+    console.log(`Running although left out: ${running.map(line => line.split("\t")[2]).join(", ") || "none"}`);
+  }, { optional: true });
+  // Does the storm after the boot end? The next steps need a machine that answers.
+  // A minute at most, and less after a slow boot: the last six minutes belong to Safari.
+  await step("wait for a calmer machine", 80, async () => {
+    const end = Math.min(Date.now() + 60_000, DEADLINE - 360_000);
+    while (Date.now() < end && loadavg()[0] > 12) {
+      console.log(await health());
+      await sleep(10_000);
+    }
+  });
+  await step("processes after the boot", 30, busiest);
+}
+
+async function withServer(work) {
+  const reports = [], missing = new Set();
+  const server = await serveDist(pages(reports, missing));
+  try {
+    await work(server.url, reports);
+  } finally {
+    for (const report of reports) if (report.error) console.log(`Reported by a page: ${report.error}`);
+    // Safari also asks for icons outside the folder of the game. Only what is missing inside it is a fault.
+    for (const line of missing) {
+      console.log(`Not found by the server: ${line}`);
+      if (line.includes("/dynasty-reborn/")) problems.push(`missing file: ${line}`);
+    }
+    await server.close();
+  }
+}
+
+const open = () => withServer(async (url, reports) => {
+  await step("open the game in Safari, without remote control", 120, async () => {
+    await output("xcrun", ["simctl", "openurl", state.udid, url], 40);
+    const end = Date.now() + 70_000;
+    while (!reports.some(report => report.environment)) {
+      if (Date.now() > end) throw new Error("the page has not reported back: did Safari load it?");
+      await sleep(500);
+    }
+    printEnvironment(reports.find(report => report.environment).environment);
+    const errors = reports.flatMap(report => report.error ?? []);
+    if (errors.length) throw new Error(`errors in the page:\n${errors.join("\n")}`);
+  });
+  await step("picture of Safari", 40, () => screenPicture(state.udid, "iphone-safari"));
+});
+
+async function remote() {
+  await step("start the remote control", 210, async () => {
+    // Safari as it was left by the step before could be in the way.
+    await show("xcrun", ["simctl", "terminate", state.udid, "com.apple.mobilesafari"], 20);
+    await show("sudo", ["-n", "safaridriver", "--enable"], 20);
+    // It stays for the next steps, so it must not hold on to this one's output.
+    const log = openSync(DRIVERLOG, "a");
+    const driver = spawn("safaridriver", ["--diagnose", "-p", String(DRIVER_PORT)], { detached: true, stdio: ["ignore", log, log] });
+    driver.on("error", error => console.log(`safaridriver: ${error.message}`));
+    driver.unref();
+    keep({ session: await startSession(state) });
+  });
+}
+
+async function pageErrors(browser, name) {
+  const [errors, warnings] = await browser.run("[probe.errors, probe.warnings]");
+  for (const warning of warnings) console.log(`Warning of the page: ${warning}`);
+  if (errors.length) throw new Error(`errors in the ${name} page:\n${errors.join("\n")}`);
+}
+
+async function gestures(browser, page) {
+  const chromium = existsSync(BENCH) ? JSON.parse(readFileSync(BENCH, "utf8")) : {};
+  if (!existsSync(BENCH)) console.log("\nNo bench.json, so there is nothing to compare with.");
+  for (const gesture of page.gestures) {
+    const name = `${page.name}: ${gesture}`;
+    const optional = gesture !== "tap" && gesture !== "drag";   // the trial is about these two
+    await step(name, 40, async () => {
+      const result = await play({ ...browser, load: () => browser.load(page.path) }, gesture);
+      console.log(`  iPhone     ${describeResult(result)}`);
+      if (chromium[name]) console.log(`  Chromium   ${describeResult(chromium[name])}\n  ${differences(result, chromium[name])}`);
+      await pageErrors(browser, page.name);
+      // A long press may open a menu that no event tells of.
+      if (page.path && /long|pinch/.test(gesture)) await screenPicture(state.udid, `iphone-${name.replace(/[^a-z0-9]+/g, "-")}`);
+      // A pinch on a guarded page may reach it in another form, but something has to.
+      if (!result.events.length) throw new Error("the page got nothing from the fingers");
+    }, { optional, ends: hung });
+  }
+}
+
+const game = () => withServer(async url => {
+  const browser = safari(state.session, url);
+  await step("the game", 70, async () => {
+    await browser.load("");
+    await sleep(3000);
+    printEnvironment(await browser.run("probe.environment()"));
+    await browser.screenshot(join(OUT, "iphone-game.png"));
+    console.log(`Picture iphone-game: ${lookAt(join(OUT, "iphone-game.png")).line}`);
+    await screenPicture(state.udid, "iphone-game-screen");
+    // As in checks/page-opens.mjs: only the canvas, so that the title cannot pass for a drawing.
+    await browser.run("document.head.insertAdjacentHTML('beforeend', '<style>body * { visibility: hidden !important } "
+      + "canvas { visibility: visible !important } html, body { background: #ff00ff !important }</style>')");
+    let drawn, line;
+    for (const end = Date.now() + 20_000; !drawn && Date.now() < end;) {
+      await sleep(1000);
+      await browser.screenshot(join(OUT, "iphone-canvas.png"));
+      const found = lookAt(join(OUT, "iphone-canvas.png"));
+      const bare = found.main.find(group => group.color === "#ff00ff")?.share ?? 0;
+      drawn = found.main.length >= 2 && found.main[0].share <= 0.97 && bare < 0.5;
+      line = found.line;
+    }
+    console.log(`Picture iphone-canvas: ${line}`);
+    await pageErrors(browser, "game");
+    if (!drawn) throw new Error(`the canvas shows no drawing: ${line}`);
+  }, { ends: hung });
+  await gestures(browser, PAGES[0]);
+});
+
+const probes = () => withServer(async url => {
+  const browser = safari(state.session, url);
+  for (const page of PAGES.slice(1)) await gestures(browser, page);
+  await step("end the session", 20, () => browser.call("DELETE", ""), { optional: true });
+});
+
+async function diagnose() {
+  const { udid } = state;
   await busiest();
+  for (const file of [WATCHLOG, DRIVERLOG]) {
+    if (existsSync(file)) console.log(`${file}\n${readFileSync(file, "utf8").split("\n").slice(-40).join("\n")}`);
+  }
   await show("ls", ["-lt", join(homedir(), "Library/Logs/DiagnosticReports")], 10, 30);
   const logs = join(homedir(), "Library/Logs/com.apple.WebDriver");
   if (existsSync(logs)) {
@@ -441,131 +676,70 @@ async function diagnose(udid) {
   }
 }
 
-async function trial() {
-  mkdirSync(OUT, { recursive: true });
-  const reports = [], missing = new Set();
-  let server, driver, device;
+// ---------------------------------------------------------------------------------------------------------------------
 
-  function finish() {
-    driver?.kill("SIGKILL");
+const PARTS = {   // name: the most seconds it may take, and what it does
+  list: [220, list],
+  boot: [450, boot],
+  open: [130, open],
+  remote: [220, remote],
+  game: [150, game],
+  probes: [220, probes],
+  diagnose: [80, diagnose],
+};
+
+/** What the watchdog has written since the last part. */
+function watched() {
+  const lines = existsSync(WATCHLOG) ? readFileSync(WATCHLOG, "utf8").split("\n").filter(Boolean) : [];
+  const news = lines.slice(state.seen ?? 0);
+  keep({ seen: lines.length });
+  return news;
+}
+
+async function runPart(name) {
+  const [most, work] = PARTS[name];
+  mkdirSync(OUT, { recursive: true });
+  if (existsSync(STATE)) state = JSON.parse(readFileSync(STATE, "utf8"));
+  // What there is to know after a failure gets a moment, even when the time is up.
+  const seconds = Math.max(Math.min(most, Math.round((DEADLINE - Date.now()) / 1000)), name === "diagnose" ? 30 : 0);
+  let finishing;
+  const finish = () => finishing ??= (async () => {
+    const news = watched();
+    if (news.length) console.log(`\n=== Watchdog\n${news.join("\n")}`);
+    for (const line of news) if (line.includes("STOPPED")) problems.push(line);
     console.log(`\n=== Times, ${since(began)} s in all\n${times.join("\n")}`);
     console.log(problems.length ? `\n=== ${problems.length} problems\n${problems.join("\n")}` : "\nNo problems.");
+    const end = `${problems.length ? "FAILED" : "ok"} after ${since(began)} s, ${await health()}`;
+    console.log(`The machine at the end of "${name}": ${end}`);
+    // A note on the run itself, which may still be there when the log is not.
+    const text = [end, ...problems].join("\n").slice(0, 600).replaceAll("%", "%25").replaceAll("\n", "%0A");
+    console.log(`::notice title=iPhone ${name}::${text}`);
     // On a Mac, what goes into a pipe is written later. Leaving at once would cut the summary off.
     process.stdout.write("", () => process.exit(problems.length ? 1 : 0));
+  })();
+  console.log(`Part "${name}", at most ${seconds} s. The machine: ${await health()}`);
+  if (seconds <= 0) {
+    problems.push(`no time left for "${name}"`);
+    return finish();
   }
   setTimeout(async () => {
-    problems.push(`${current}: the limit of ${LIMIT} s for the whole trial was reached`);
+    problems.push(`${current}: the limit of ${seconds} s for "${name}" was reached`);
     await busiest();
-    finish();
-  }, LIMIT * 1000).unref();
-
+    // A boot that ran out of time would go on by itself.
+    if (name === "boot") await killSimulator();
+    await finish();
+  }, seconds * 1000).unref();
   try {
-    await step("versions", 90, async () => {
-      console.log(`Runner image ${process.env.ImageOS} ${process.env.ImageVersion}, Node ${process.version}, `
-        + `${cpus().length} cores, ${(totalmem() / 2 ** 30).toFixed(0)} GB`);
-      await show("sw_vers", []);
-      await show("xcode-select", ["-p"]);
-      await show("xcodebuild", ["-version"], 60);
-      await show("safaridriver", ["--version"]);
-    });
-    device = await step("list the simulators", 200, async () => {
-      await show("xcrun", ["simctl", "list", "runtimes"], 90);
-      await show("xcrun", ["simctl", "list", "devices", "available"], 60);
-      return chooseDevice();
-    }, { ends: () => true });
-
-    // bootstatus boots if needed and reports its progress. Should it hang, Safari may still work, so the trial goes on.
-    await step("boot", 300, () => stream("xcrun", ["simctl", "bootstatus", device.udid, "-b"], 295));
-    await step("processes after the boot", 30, busiest);
-
-    server = await serveDist(pages(reports, missing));
-    await step("open the game in Safari, without remote control", 120, async () => {
-      await output("xcrun", ["simctl", "openurl", device.udid, server.url], 60);
-      const end = Date.now() + 50_000;
-      while (!reports.some(report => report.environment)) {
-        if (Date.now() > end) throw new Error("the page has not reported back: did Safari load it?");
-        await sleep(500);
-      }
-      printEnvironment(reports.find(report => report.environment).environment);
-      const errors = reports.flatMap(report => report.error ?? []);
-      if (errors.length) throw new Error(`errors in the page:\n${errors.join("\n")}`);
-    });
-    await step("picture of Safari", 60, () => screenPicture(device.udid, "iphone-safari"));
-
-    const session = await step("start the remote control", 220, async () => {
-      // Safari as it was left by the step before could be in the way.
-      await show("xcrun", ["simctl", "terminate", device.udid, "com.apple.mobilesafari"], 20);
-      await show("sudo", ["-n", "safaridriver", "--enable"], 20);
-      driver = spawn("safaridriver", ["--diagnose", "-p", String(DRIVER_PORT)], { stdio: "inherit" });
-      driver.on("error", error => console.log(`safaridriver: ${error.message}`));
-      return startSession(device);
-    }, { ends: () => true });
-    const browser = safari(session, server.url);
-
-    const pageErrors = async name => {
-      const [errors, warnings] = await browser.run("[probe.errors, probe.warnings]");
-      for (const warning of warnings) console.log(`Warning of the page: ${warning}`);
-      if (errors.length) throw new Error(`errors in the ${name} page:\n${errors.join("\n")}`);
-    };
-
-    await step("the game", 90, async () => {
-      await browser.load("");
-      await sleep(3000);
-      printEnvironment(await browser.run("probe.environment()"));
-      await browser.screenshot(join(OUT, "iphone-game.png"));
-      console.log(`Picture iphone-game: ${lookAt(join(OUT, "iphone-game.png")).line}`);
-      await screenPicture(device.udid, "iphone-game-screen");
-      // As in checks/page-opens.mjs: only the canvas, so that the title cannot pass for a drawing.
-      await browser.run("document.head.insertAdjacentHTML('beforeend', '<style>body * { visibility: hidden !important } "
-        + "canvas { visibility: visible !important } html, body { background: #ff00ff !important }</style>')");
-      let drawn, line;
-      for (const end = Date.now() + 20_000; !drawn && Date.now() < end;) {
-        await sleep(1000);
-        await browser.screenshot(join(OUT, "iphone-canvas.png"));
-        const found = lookAt(join(OUT, "iphone-canvas.png"));
-        const bare = found.main.find(group => group.color === "#ff00ff")?.share ?? 0;
-        drawn = found.main.length >= 2 && found.main[0].share <= 0.97 && bare < 0.5;
-        line = found.line;
-      }
-      console.log(`Picture iphone-canvas: ${line}`);
-      await pageErrors("game");
-      if (!drawn) throw new Error(`the canvas shows no drawing: ${line}`);
-    }, { ends: hung });
-
-    const chromium = existsSync(BENCH) ? JSON.parse(readFileSync(BENCH, "utf8")) : {};
-    if (!existsSync(BENCH)) console.log("\nNo bench.json, so there is nothing to compare with.");
-    for (const page of PAGES) {
-      for (const gesture of page.gestures) {
-        const name = `${page.name}: ${gesture}`;
-        const optional = gesture !== "tap" && gesture !== "drag";   // the trial is about these two
-        await step(name, 45, async () => {
-          const result = await play({ ...browser, load: () => browser.load(page.path) }, gesture);
-          console.log(`  iPhone     ${describeResult(result)}`);
-          if (chromium[name]) console.log(`  Chromium   ${describeResult(chromium[name])}\n  ${differences(result, chromium[name])}`);
-          await pageErrors(page.name);
-          // A long press may open a menu that no event tells of.
-          if (page.path && /long|pinch/.test(gesture)) await screenPicture(device.udid, `iphone-${name.replace(/[^a-z0-9]+/g, "-")}`);
-          // A pinch on a guarded page may reach it in another form, but something has to.
-          if (!result.events.length) throw new Error("the page got nothing from the fingers");
-        }, { optional, ends: hung });
-      }
-    }
-    await step("end the session", 30, () => browser.call("DELETE", ""));
+    await work();
   } catch (error) {
     // A step that failed has noted itself already.
     if (!problems.length) problems.push(`${current}: ${error.stack}`);
   }
-
-  for (const report of reports) if (report.error) console.log(`Reported by a page: ${report.error}`);
-  // Safari also asks for icons outside the folder of the game. Only what is missing inside it is a fault.
-  for (const line of missing) {
-    console.log(`Not found by the server: ${line}`);
-    if (line.includes("/dynasty-reborn/")) problems.push(`missing file: ${line}`);
-  }
-  if (problems.length) await step("what else there is to know", 90, () => diagnose(device?.udid));
-  await server?.close();
-  finish();
+  await finish();
 }
 
-if (process.argv[2] === "bench") await bench();
-else await trial();
+const asked = process.argv[2];
+if (asked === "bench") await bench();
+else if (asked === "watch") await watchdog();
+else if (PARTS[asked]) await runPart(asked);
+else throw new Error(`There is no part "${asked}": bench, ${Object.keys(PARTS).join(", ")}`);

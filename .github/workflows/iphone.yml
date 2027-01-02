@@ -1,5 +1,8 @@
 # A trial: the built game in Apple's simulated iPhone 18 Pro with the real Safari (item 3.5 of the plan).
 # What it does and prints: scripts/iphone.mjs. Publishing does not wait for it.
+#
+# The simulator can stall the whole machine, and then a job loses its log. So every part is a step of its own, the
+# machine is relieved before the simulator boots, and a watchdog stops the simulator when the machine stops answering.
 name: iPhone simulator
 
 on:
@@ -20,6 +23,12 @@ jobs:
     env:
       PLAYWRIGHT_VERSION: 1.63.0   # as in deploy.yml
     steps:
+      # Spotlight would index all that follows. The parts of the trial stop by themselves at TRIAL_DEADLINE.
+      - name: Start the clock, no search index
+        timeout-minutes: 2
+        run: |
+          echo "TRIAL_DEADLINE=$(($(date +%s) + 780))" >> "$GITHUB_ENV"
+          sudo mdutil -a -i off || true
       # This repository uses SHA-256 commit ids. Version 5 cannot check those out.
       - uses: actions/checkout@v6
         timeout-minutes: 2
@@ -41,9 +50,37 @@ jobs:
           npm install --global "playwright@$PLAYWRIGHT_VERSION"
           playwright install --only-shell chromium
           node scripts/iphone.mjs bench
-      - name: The simulated iPhone
-        timeout-minutes: 11   # above the script's own limit, which says where it stopped
-        run: node scripts/iphone.mjs
+      # The limits of the steps are above those in the script, which says where it stopped.
+      - name: Versions and simulators
+        timeout-minutes: 5
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          node scripts/iphone.mjs list
+      - name: Boot the iPhone
+        id: boot
+        timeout-minutes: 9
+        run: node scripts/iphone.mjs boot
+      - name: Open the game in Safari
+        timeout-minutes: 3
+        run: node scripts/iphone.mjs open
+      # Also when Safari did not show the page by itself: the remote control may still work.
+      - name: Start the remote control
+        id: remote
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        timeout-minutes: 5
+        run: node scripts/iphone.mjs remote
+      - name: Tap and drag on the game
+        if: ${{ !cancelled() && steps.remote.outcome == 'success' }}
+        timeout-minutes: 4
+        run: node scripts/iphone.mjs game
+      - name: Gestures on the probe pages
+        if: ${{ !cancelled() && steps.remote.outcome == 'success' }}
+        timeout-minutes: 5
+        run: node scripts/iphone.mjs probes
+      - name: What else there is to know
+        if: failure()
+        timeout-minutes: 2
+        run: node scripts/iphone.mjs diagnose
       - if: always()
         uses: actions/upload-artifact@v7
         timeout-minutes: 2
