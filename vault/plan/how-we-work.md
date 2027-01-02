@@ -41,7 +41,7 @@ The commit is the newest one on the working branch. New worktrees start from `ma
 - **Keep tests fast.** All tests together take less than 20 seconds. Run long comparisons in full once, for your report, and with fewer cases every day.
 - **Write simple code.** Short files, clear names, comments only where the reason is not obvious. No options that nobody asked for.
 - **All names, texts and art are our own.** No names of AI models in code or texts.
-- **Before you commit:** `npm test`, `npm run build` and `npm run shot`, all without errors.
+- **Before you commit:** `npm test`, `npm run build`, `npm run check` and `npm run shot`, all without errors.
 - **Vault:** update the page named in your item in the same commit. Do not touch the plan or its status.
 - **No art of your own.** If the item needs a picture or a model that is not there yet, report it. The coordinator starts the art workflow. Plain placeholder shapes are fine where the item asks for them.
 - **Do not** push, merge, publish or start other agents.

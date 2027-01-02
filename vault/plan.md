@@ -32,7 +32,7 @@ Status: open, in work, done. Items marked with ⚠ are very complex: Opus builds
 | Item | Needs | Status |
 | --- | --- | --- |
 | 2.1 Test bench for the iPhone 18 Pro | | done |
-| 2.2 Safari's engine on GitHub | 2.1 | open |
+| 2.2 Safari's engine on GitHub | 2.1 | in work |
 | 2.3 Shared types and data files | | done |
 | 2.4 Levels and prices | 2.3 | done |
 | 2.5 Who is connected with whom | 2.3 | done |
@@ -52,9 +52,9 @@ Status: open, in work, done. Items marked with ⚠ are very complex: Opus builds
 | Item | Needs | Status |
 | --- | --- | --- |
 | 3.1 The running game | step 2 | open |
-| 3.2 Camera and gestures ⚠ | 2.1 | open |
+| 3.2 Camera and gestures ⚠ | 2.1 | in work |
 | 3.3 The island in 3D | 2.1, 2.9 | open |
-| 3.4 Frame and style of the screen | 2.1, 2.3 | open |
+| 3.4 Frame and style of the screen | 2.1, 2.3 | in work |
 | 3.5 Trial: a simulated iPhone 18 Pro on GitHub | 2.2 | open |
 | 3.6 From finger to tile | 3.2, 3.3 | open |
 | 3.7 Buildings in 3D, simple | 3.3 | open |
