@@ -63,19 +63,19 @@ async function listen(handler) {
   };
 }
 
-/** One server or browser for all phones: starts with the first that needs it and stops with the last. */
+/** A server that starts with the first phone that needs it and stops with the last one. */
 function shared(start) {
   let running, users = 0;
   return async () => {
     users++;
     running ??= start();
-    const thing = await running;
+    const server = await running;
     async function release() {
       if (--users) return;
       running = undefined;
-      await thing.close();
+      await server.close();
     }
-    return { thing, release };
+    return { url: server.url, release };
   };
 }
 
@@ -111,18 +111,16 @@ const devServer = shared(async () => {
   return { url: web.url, close: async () => { await vite.close(); await web.close(); } };
 });
 
-/** Gives { release }. Until it is called, the browser stays open between the phones. */
-export const holdBrowser = shared(() => loadPlaywright()[ENGINE].launch());
-
 export async function openPhone({ mode = "app", path = "", live = false } = {}) {
   const size = MODES[mode];
   if (!size) throw new Error(`There is no mode "${mode}"`);
   const demo = path.startsWith("demos/");
-  const server = demo ? await devServer() : live ? { thing: { url: LIVE }, release() {} } : await distServer();
-  const url = new URL(path, server.thing.url);
-  const browser = await holdBrowser();
+  const server = demo ? await devServer() : live ? { url: LIVE, release() {} } : await distServer();
+  const url = new URL(path, server.url);
+  // A browser for each phone, on purpose. One for all was slower, on 4 cores 27 s instead of 14 s for 15 checks of the game.
+  const browser = await loadPlaywright()[ENGINE].launch();
   const viewport = { width: 402, height: size.height };
-  const context = await browser.thing.newContext({ viewport, screen: viewport, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
+  const context = await browser.newContext({ viewport, screen: viewport, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
 
   const requests = new Map(), errors = new Set();   // requests: one line for each address
   const note = (address, line) => requests.has(address) || requests.set(address, line);
@@ -150,22 +148,29 @@ export async function openPhone({ mode = "app", path = "", live = false } = {}) 
   page.on("crash", () => errors.add("the page crashed"));
 
   let closing;
-  async function close() {
+  const close = () => (closing ??= shutDown());
+  async function shutDown() {
     // One round trip, so that messages still on their way arrive. A hanging page must not hang the bench.
     await Promise.race([page.evaluate(() => 0).catch(() => {}), sleep(1000, null, { ref: false })]);
     // An error that names an address from the list above is the same problem again.
     const lines = [...requests.values(), ...[...errors].filter(text => ![...requests.keys()].some(address => text.includes(address)))];
-    await context.close();
-    await browser.release();
+    await browser.close();
     await server.release();
     // Our own server has a new port every time, so it is left out.
     return lines.map(line => line.replaceAll(`${url.origin}/`, "/"));
   }
 
-  const cdp = await context.newCDPSession(page);
-  if (size.top) {
-    const { top, bottom } = size;
-    await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top, topMax: top, bottom, bottomMax: bottom } });
+  let cdp;
+  try {
+    cdp = await context.newCDPSession(page);
+    if (size.top) {
+      const { top, bottom } = size;
+      await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top, topMax: top, bottom, bottomMax: bottom } });
+    }
+    await page.goto(url.href);
+  } catch (error) {
+    // Closing here too, so that a phone that did not open leaves no browser behind.
+    throw new Error([error.message, ...await close()].join("\n"));
   }
 
   const touch = (type, ...points) =>
@@ -202,11 +207,5 @@ export async function openPhone({ mode = "app", path = "", live = false } = {}) 
     await drag(from, to, ms);
   }
 
-  const phone = { page, tap, hold, drag, pinch, doubleTapDrag, close: () => (closing ??= close()) };
-  try {
-    await page.goto(url.href);
-  } catch (error) {
-    throw new Error([error.message, ...await phone.close()].join("\n"));
-  }
-  return phone;
+  return { page, tap, hold, drag, pinch, doubleTapDrag, close };
 }

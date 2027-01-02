@@ -1,12 +1,12 @@
 // npm run check [-- name] [-- --live]
-// Runs the files in checks/ in parallel, all in one browser, and prints one line per check at the end, with the
-// problems of a failed one below it. `name` picks the checks with it in their file name. See phone.mjs.
+// Runs the files in checks/ in parallel and prints one line per check at the end, with the problems of a failed one
+// below it. `name` picks the checks with it in their file name. See phone.mjs.
 import { AsyncLocalStorage } from "node:async_hooks";
 import { readdirSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { holdBrowser, openPhone, ROOT } from "./phone.mjs";
+import { openPhone, ROOT } from "./phone.mjs";
 
 const LIMIT = 60_000;
 const args = process.argv.slice(2);
@@ -42,7 +42,10 @@ process.on("exit", () => {
 
 async function run(check) {
   const phones = [], began = Date.now();
+  let over = false;
   function open(options) {
+    // A check that ran out of time goes on by itself. It must not start more browsers.
+    if (over) throw new Error("open() after the end of the check");
     const phone = openPhone({ ...options, live });
     phones.push(phone);
     return phone;
@@ -59,6 +62,7 @@ async function run(check) {
     check.problems.push(message(error));
   }
   clearTimeout(timer);
+  over = true;
   for (const opening of phones) {
     const phone = await opening.catch(() => null);   // why it did not open is the check's error
     if (phone) check.problems.unshift(...await phone.close());
@@ -66,7 +70,6 @@ async function run(check) {
   check.seconds = ((Date.now() - began) / 1000).toFixed(1);
 }
 
-const browser = await holdBrowser();
 const waiting = [...checks];
 // One check per processor core: drawing 3D without a graphics card needs them.
 await Promise.all(Array.from({ length: availableParallelism() }, async () => {
@@ -75,7 +78,6 @@ await Promise.all(Array.from({ length: availableParallelism() }, async () => {
     await current.run(check, () => run(check));
   }
 }));
-await browser.release();
 // The process ends by itself when nothing is left to do. Something left behind must not keep it open.
 // If no check has failed, that is a failure of its own. Otherwise it is most likely what the failed one left.
 setTimeout(() => {
