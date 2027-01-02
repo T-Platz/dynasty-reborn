@@ -70,12 +70,12 @@ findLinks(buildings): Links;
 fits(island, run, type, hex, moving?): Check;  fittingTiles(island, run, type, moving?): Hex[];
 claimable(island, run, hex): Check;  claimableTiles(island, run): Hex[];
 share(offers, wants, links, move): void;
-newRun(island): Run;
+newRun(island): Run;                                             // without a building
 act(island, run, action): Check;                                  // everything or nothing
 prepare(run, forever): Ready;                                     // links and rates; again after every action except boost
 tick(run, ready, flows): void;                                    // exactly one second
 advance(run, forever, seconds): AwayReport;
-overview(run, ready, flows): Overview;
+overview(run, ready, flows, before?): Overview;                   // `before`: the last one, to smooth the numbers
 toText(save): string;  fromText(text): { save: Save } | { why: Why };
 
 type Action =
@@ -148,11 +148,16 @@ Wherever several give to several, `share` splits fairly: in rounds, each giver o
 Playing every second of a long absence would take too long, so `advance` jumps:
 
 1. Play one minute, second by second, and note how much every stock, every yard and the gold changed.
-2. If two minutes in a row changed everything by the same amount, jump ahead: as many whole minutes as fit before the next turning point, minus one. A turning point is when a stock or a yard runs empty, reaches its limit or falls back below it, or when a speed-up from tapping ends.
+2. If two minutes in a row changed everything by the same amount, jump ahead: as many whole minutes as fit before the next turning point, minus one. Turning points are:
+   - A stock or a yard runs empty, reaches its limit or falls back below it.
+   - The store has less room left for a good than what waits of it in the yards.
+   - A speed-up from tapping ends.
 3. Go on until the time is used up. Play the last seconds singly.
-4. A few towns never settle exactly. After 300 played minutes, take the average of half an hour, jump to the next point where a stock runs empty or full, at most 8 times, and then to the end.
+4. A few towns never settle exactly. After 1,500 played minutes, take the average of half an hour, jump to the next point where a stock runs empty or full, at most 8 times, and then to the end.
 
-**Tried before planning** with throwaway code and more than 2,000 random towns: a whole year away took at most 0.35 seconds. Compared with playing every second, gold and stocks differed by less than 0.1%. Three traps showed up:
+**"The same amount" has to be strict:** up to one billionth of the limit. An overloaded storehouse takes the same part of every yard, so a yard nears its balance more and more slowly. What is left of that movement is tiny, but a jump stretches it over months.
+
+**Tried with throwaway code,** before planning and again with the finished `tick`: a whole year away takes well below a second. Compared with playing every second for 8 hours, none of 300 random towns was off by more than 0.1%. Traps that showed up:
 - Yards must take part in the jump.
 - A yard that fills very slowly is not a reason to keep waiting.
 - Speed-ups that end and limits that shrank below the stock are turning points too. Without them, half of the towns were wrong, with gold off by up to 47%.

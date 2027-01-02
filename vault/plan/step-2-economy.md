@@ -200,7 +200,7 @@ The heart of the game.
 **Needs** 2.10 · **Files** `src/economy/away.ts`, test · **Read** "Time away" in [architecture](../architecture.md)
 
 **Do**
-- `advance(run, forever, seconds)` exactly as described there, with all turning points.
+- `advance(run, forever, seconds)` as described there, with all turning points. The numbers of the method (one minute, 1,500 minutes and so on) belong in `away.ts`.
 - The report says how long it was, how much gold came in, what was made, and which good ran full or empty first.
 
 **Done when**
@@ -216,8 +216,8 @@ The heart of the game.
 Everything the screen shows about the economy comes from here. The simulated player uses it too.
 
 **Do**
-- Fill the `Overview` of the contract. Numbers per minute are smoothed over a few seconds so that they do not flicker.
-- One sign per building, the most important one. A full store is no problem and gets a calm sign.
+- Fill the `Overview` of the contract. Numbers per minute are smoothed over `SMOOTHING_SECONDS` so that they do not flicker: `overview` gets the last overview and moves its numbers a step towards the new ones. It keeps no memory of its own.
+- One sign per building, the most important one. Signs and the bottleneck must not flicker either. A full store is no problem and gets a calm sign.
 - **The bottleneck,** exactly one:
   1. Residents with a marketplace get too little bread: go back along the chain. If goods stay behind in yards, it is *collecting*. If the producers lack an ingredient, look at that one. Otherwise it is *making* this good.
   2. They are fed, but some houses have no marketplace: *marketplace*.
