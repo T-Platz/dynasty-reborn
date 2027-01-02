@@ -58,6 +58,10 @@ Design now, build later. The first version only has to leave room for it.
 
 World definition in the data files + seed = the map. The same two always give the same island, so a save needs only the seed and the changes of the player, and tests can repeat a map. Every map must offer enough tiles for each placement rule.
 
+A world is data in [worlds.ts](../src/data/worlds.ts): round places that make the shape of the land and its bays, the groups of hills, beach, rock and forest with their shares, and the start area. [generate.ts](../src/island/generate.ts) draws this pattern, the same for every seed. The seed then moves single tiles of coast, hills, beach, rock and forest, one at a time, and drops each move that would break a rule. The start area and the ring around it never move, so the player recognizes the island at once. `npm run map -- 1 2` prints islands as text.
+
+Because a save holds only world and seed, a later change of the generator or of a world's data changes the islands of saved games.
+
 ## What the first version must prepare
 
 - The save has a version number, a world id, a seed, and separate parts for "this run" and "forever".
