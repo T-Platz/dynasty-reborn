@@ -31,17 +31,17 @@ Status: open, in work, done. Items marked with ⚠ are very complex: Opus builds
 
 | Item | Needs | Status |
 | --- | --- | --- |
-| 2.1 Test bench for the iPhone 18 Pro | | open |
+| 2.1 Test bench for the iPhone 18 Pro | | in work |
 | 2.2 Safari's engine on GitHub | 2.1 | open |
 | 2.3 Shared types and data files | | done |
 | 2.4 Levels and prices | 2.3 | done |
 | 2.5 Who is connected with whom | 2.3 | done |
 | 2.6 Where may I build and claim? | 2.3 | done |
 | 2.7 Fair sharing | 2.3 | done |
-| 2.8 Save format | 2.3 | open |
+| 2.8 Save format | 2.3 | in work |
 | 2.9 Island from a world and a seed | 2.1, 2.3 | open |
-| 2.10 One second of the economy ⚠ | 2.4, 2.5, 2.7 | open |
-| 2.11 Everything the player can do | 2.4, 2.6 | open |
+| 2.10 One second of the economy ⚠ | 2.4, 2.5, 2.7 | in work |
+| 2.11 Everything the player can do | 2.4, 2.6 | in work |
 | 2.12 Time away ⚠ | 2.10 | open |
 | 2.13 Overview for the screen | 2.10 | open |
 | 2.14 Simulated player | 2.9, 2.11, 2.12, 2.13 | open |
