@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Camera and gestures</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../src/style.css" />
+    <style>
+      html, body { overscroll-behavior: none; }
+      #text {
+        position: fixed; inset: calc(env(safe-area-inset-top) + 12px) 12px auto; margin: 0; padding: 10px 14px;
+        border-radius: 12px; background: #2b1d12d9; pointer-events: none;
+        font: 600 18px/1.35 system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: pre;
+      }
+      #buttons { position: fixed; inset: auto 12px calc(env(safe-area-inset-bottom) + 12px); display: flex; gap: 8px; }
+      button {
+        flex: 1; min-height: 52px; border: 0; border-radius: 12px; background: #2b1d12; color: #fff8ea;
+        font: 600 16px system-ui, sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+      }
+      button[aria-pressed="true"] { background: #8c2f39; }
+      #sheet {
+        position: fixed; inset: 50% 0 0; border-radius: 20px 20px 0 0; background: #f3e6cb;
+        transform: translateY(100%); transition: transform 0.25s ease-out;
+      }
+      #sheet.open { transform: none; }
+    </style>
+  </head>
+  <body>
+    <div id="sheet"></div>
+    <pre id="text">Touch the map</pre>
+    <div id="buttons">
+      <button id="fly">Fly to coast</button>
+      <button id="open" aria-pressed="false">Sheet</button>
+      <button id="less" aria-pressed="false">Less motion</button>
+    </div>
+    <script type="module">
+      import * as THREE from "three";
+      import { fromGround, hexKey, tilesWithin, toGround } from "../src/grid/hex";
+      import { createStage } from "../src/kit/stage.js";
+      import { createCamera } from "../src/view/camera";
+      import { connectGestures } from "../src/view/gestures";
+
+      const SIZE = 2, MIDDLE = { q: 0, r: 0 };
+      const HEIGHTS = [0, 0.5, 1];   // coast, plain, hill
+      const COLORS = ["#e8d6a0", "#8dbb5a", "#a8a06a"];
+
+      // The fog and the edge of the shadows of the kit are made for a camera close to the ground.
+      const stage = createStage({ sky: "#5fb3c9", fog: null, shadowRadius: 40 });
+      const hills = new Set(["2,-2", "2,-3", "1,-2", "-3,2", "-4,2", "-4,3", "4,1"]);
+      const tiles = tilesWithin(MIDDLE, 8).map(hex => {
+        const coast = Math.max(Math.abs(hex.q), Math.abs(hex.r), Math.abs(hex.q + hex.r)) === 8;
+        const step = coast ? 0 : hills.has(hexKey(hex)) ? 2 : 1;
+        return { hex, step, height: HEIGHTS[step], ...toGround(hex, SIZE) };
+      });
+      function hexes(radius, top, darker) {
+        const mesh = new THREE.InstancedMesh(
+          new THREE.CylinderGeometry(radius, radius, 2, 6).translate(0, top - 1, 0),
+          new THREE.MeshStandardMaterial({ flatShading: true }),
+          tiles.length,
+        );
+        tiles.forEach((tile, i) => {
+          mesh.setMatrixAt(i, new THREE.Matrix4().makeTranslation(tile.x, tile.height, tile.z));
+          mesh.setColorAt(i, new THREE.Color(COLORS[tile.step]).offsetHSL(0, 0, ((i * 7) % 5) * 0.008 - darker));
+        });
+        mesh.castShadow = mesh.receiveShadow = true;
+        return mesh;
+      }
+      const land = hexes(SIZE * 0.97, 0, 0), gaps = hexes(SIZE, -0.05, 0.08);
+      // Something upright, to judge the angle.
+      const huts = tiles.filter((tile, i) => tile.step === 1 && i % 9 === 0);
+      const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 1.2, 1.5).translate(0, 0.6, 0),
+        new THREE.MeshStandardMaterial({ color: "#f1e2c3" }), huts.length);
+      const roofs = new THREE.InstancedMesh(new THREE.ConeGeometry(1.35, 1, 4).rotateY(Math.PI / 4).translate(0, 1.7, 0),
+        new THREE.MeshStandardMaterial({ color: "#8c2f39", flatShading: true }), huts.length);
+      huts.forEach(({ x, z, height }, i) => {
+        for (const mesh of [walls, roofs]) mesh.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, height, z));
+      });
+      walls.castShadow = roofs.castShadow = true;
+      const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#5fb3c9" }));
+      sea.position.y = -0.6;
+      stage.scene.add(land, gaps, walls, roofs, sea);
+
+      const byKey = new Map(tiles.map(tile => [hexKey(tile.hex), tile]));
+      /** From the highest level down, the first tile whose top is really there. Item 3.6 does this properly. */
+      function tileAt(x, y) {
+        for (const height of [...HEIGHTS].reverse()) {
+          const spot = camera.pointAt(x, y, height);
+          const tile = byKey.get(hexKey(fromGround(spot.x, spot.z, SIZE)));
+          if (tile?.height === height) return tile;
+        }
+        return null;
+      }
+
+      const xs = tiles.map(({ x }) => x), zs = tiles.map(({ z }) => z);
+      const camera = createCamera({
+        camera: stage.camera, screen: stage.canvas, tileWidth: Math.sqrt(3) * SIZE,
+        area: { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) },
+        heightAt: (x, y) => tileAt(x, y)?.height ?? 0,
+      });
+      const BARS = [stage.canvas.clientHeight > 800 ? 62 : 0, stage.canvas.clientHeight > 800 ? 34 : 0];
+      camera.cover(...BARS);
+
+      // One ring for each finger that holds the map. It lies on the ground, so it shows whether the spot stays below the finger.
+      const flat = color => new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true });
+      const marks = [0, 1].map(() => new THREE.Mesh(new THREE.RingGeometry(0.45, 0.6, 32).rotateX(-Math.PI / 2), flat("#ffffff")));
+      const chosen = new THREE.Mesh(new THREE.RingGeometry(SIZE * 0.8, SIZE * 0.95, 6).rotateX(-Math.PI / 2).rotateY(Math.PI / 6), flat("#ffe08a"));
+      for (const mesh of [...marks, chosen]) {
+        mesh.visible = false;
+        mesh.renderOrder = 1;
+        stage.scene.add(mesh);
+      }
+      function put(mesh, { x, y, z }) {
+        mesh.position.set(x, y, z);
+        mesh.visible = true;
+      }
+
+      const text = document.querySelector("#text");
+      const count = { down: 0, up: 0, tap: 0, hold: 0, grab: 0, drag: 0, zoom: 0 };
+      let said = "Touch the map", held = 0, tapped = null, marked = true;
+      function report(gesture) {
+        camera.handle(gesture);
+        const { kind, at, fingers } = gesture;
+        if (kind !== "hold" || gesture.stage === "start") count[kind]++;
+        if (kind === "tap" || kind === "grab") marked = true;
+        if (kind === "tap") {
+          const tile = tileAt(at.x, at.y);
+          tapped = tile && hexKey(tile.hex);
+          said = `Tap ${count.tap} on ${tapped ?? "the sea"}`;
+          if (tile) put(chosen, { x: tile.x, y: tile.height, z: tile.z });
+          else chosen.visible = false;
+        }
+        if (kind === "hold") {
+          held = gesture.seconds;
+          said = `Hold, ${held.toFixed(1)} s (${gesture.stage})`;
+        }
+        if (kind === "grab") {
+          marks.forEach((mark, i) => {
+            mark.visible = false;
+            if (fingers[i]) put(mark, camera.pointAt(fingers[i].x, fingers[i].y, tileAt(fingers[i].x, fingers[i].y)?.height ?? 0));
+          });
+        }
+        if (kind === "drag") said = fingers.length > 1 ? "Pinch" : "Drag";
+        if (kind === "zoom") said = "One-thumb zoom";
+        if (kind === "up" && (gesture.speed.x || gesture.speed.y)) said += `, let go at ${Math.round(Math.hypot(gesture.speed.x, gesture.speed.y))} points/s`;
+      }
+      connectGestures(stage.canvas, report, () => camera.rushing);
+
+      // Draws only when something has changed. The loop of the kit draws all the time.
+      const { renderer, scene } = stage;
+      renderer.shadowMap.autoUpdate = false;
+      renderer.shadowMap.needsUpdate = true;
+      let drawn = 0, last = performance.now();
+      renderer.setAnimationLoop(now => {
+        const moved = camera.update(Math.min(Math.max(0, now - last) / 1000, 0.1));
+        last = now;
+        const { clientWidth, clientHeight } = stage.canvas;
+        const resized = stage.canvas.width !== Math.floor(clientWidth * renderer.getPixelRatio())
+          || stage.canvas.height !== Math.floor(clientHeight * renderer.getPixelRatio());
+        if (resized) renderer.setSize(clientWidth, clientHeight, false);
+        if (moved || resized || marked) {
+          renderer.render(scene, stage.camera);
+          drawn++;
+          marked = false;
+        }
+        const state = camera.rushing ? "rushing" : camera.moving ? "moving" : "still";
+        const line = `${said}\n${camera.tilesAcross.toFixed(1)} tiles across, ${state}`;
+        if (text.textContent !== line) text.textContent = line;
+      });
+
+      const press = (id, action) => document.querySelector(id).addEventListener("click", ({ currentTarget }) => action(currentTarget));
+      const toggle = button => button.setAttribute("aria-pressed", button.ariaPressed !== "true") ?? button.ariaPressed === "true";
+      const coast = { ...byKey.get("-8,8"), y: 0 };
+      press("#fly", () => camera.keepVisible(coast));
+      press("#open", button => {
+        const open = toggle(button);
+        document.querySelector("#sheet").classList.toggle("open", open);
+        camera.cover(BARS[0], open ? stage.canvas.clientHeight / 2 : BARS[1]);
+      });
+      press("#less", button => { camera.lessMotion = toggle(button); });
+
+      // For checks/gestures.mjs.
+      window.demo = {
+        camera, marks, count, coast, tiles,
+        get said() { return said; }, get held() { return held; }, get tapped() { return tapped; }, get drawn() { return drawn; },
+        /** Where Three.js itself draws a place, as a second opinion on the math of the camera. */
+        drawnAt({ x, y, z }) {
+          if (camera.update(0)) marked = true;
+          const { x: right, y: up } = new THREE.Vector3(x, y, z).project(stage.camera);
+          return { x: ((right + 1) / 2) * stage.canvas.clientWidth, y: ((1 - up) / 2) * stage.canvas.clientHeight };
+        },
+      };
+    </script>
+  </body>
+</html>
