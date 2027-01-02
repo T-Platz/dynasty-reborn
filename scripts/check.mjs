@@ -1,42 +1,84 @@
-// npm run check [-- --live]
-// Runs every file in checks/ in parallel and prints one line per check, with the problems of a failed one below it.
-// A check fails if it throws, takes more than a minute or one of its phones has a problem. See phone.mjs.
+// npm run check [-- name] [-- --live]
+// Runs the files in checks/ in parallel, all in one browser, and prints one line per check at the end, with the
+// problems of a failed one below it. `name` picks the checks with it in their file name. See phone.mjs.
+import { AsyncLocalStorage } from "node:async_hooks";
 import { readdirSync } from "node:fs";
 import { availableParallelism } from "node:os";
-import { join } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
+import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { openPhone, ROOT } from "./phone.mjs";
+import { holdBrowser, openPhone, ROOT } from "./phone.mjs";
 
 const LIMIT = 60_000;
-const live = process.argv.includes("--live");
+const args = process.argv.slice(2);
+const live = args.includes("--live");
+const name = basename(args.find(arg => !arg.startsWith("--")) ?? "");
 
-async function run(file) {
-  const phones = [], problems = [], start = Date.now();
-  async function open(options) {
-    const phone = await openPhone({ ...options, live });
+const checks = readdirSync(join(ROOT, "checks"))
+  .filter(file => file.endsWith(".mjs") && file.includes(name))
+  .map(file => ({ file, problems: [], seconds: undefined }));
+if (name && !checks.length) {
+  console.error(`No check has "${name}" in its name.`);
+  process.exit(1);
+}
+
+// An error that nobody catches, mostly after a forgotten `await`, must not end the run.
+// Node keeps track of the check it comes from.
+const current = new AsyncLocalStorage();
+const elsewhere = { file: "(no check)", problems: [], seconds: "0.0" };
+const message = error => String(error?.message ?? error);
+for (const event of ["unhandledRejection", "uncaughtException"]) {
+  process.on(event, error => (current.getStore() ?? elsewhere).problems.push(`not caught, is an await missing? ${message(error)}`));
+}
+
+// Only at the very end, because such an error can arrive after its check is done.
+process.on("exit", () => {
+  for (const { file, problems, seconds } of [...checks, ...(elsewhere.problems.length ? [elsewhere] : [])]) {
+    if (seconds === undefined) problems.push("did not run to the end");
+    if (problems.length) process.exitCode = 1;
+    console.log(`${problems.length ? "FAIL" : "ok  "}  ${file.replace(".mjs", "")}  ${seconds ?? "?"} s`);
+    for (const problem of new Set(problems)) console.log(`      ${problem.replaceAll("\n", "\n      ")}`);
+  }
+});
+
+async function run(check) {
+  const phones = [], began = Date.now();
+  function open(options) {
+    const phone = openPhone({ ...options, live });
     phones.push(phone);
     return phone;
   }
-  try {
-    const { default: check } = await import(pathToFileURL(join(ROOT, "checks", file)));
-    const late = sleep(LIMIT, null, { ref: false }).then(() => { throw new Error(`not done after ${LIMIT / 1000} s`); });
-    await Promise.race([check(open), late]);
-  } catch (error) {
-    problems.push(error.message);
+  let timer;
+  const late = new Promise((_, fail) => timer = setTimeout(fail, LIMIT, new Error(`not done after ${LIMIT / 1000} s`)));
+  async function load() {
+    const module = await import(pathToFileURL(join(ROOT, "checks", check.file)));
+    await module.default(open);
   }
-  for (const phone of phones) problems.unshift(...await phone.close());
-  const seconds = ((Date.now() - start) / 1000).toFixed(1);
-  const lines = [`${problems.length ? "FAIL" : "ok  "}  ${file.replace(".mjs", "")}  ${seconds} s`];
-  for (const problem of new Set(problems)) lines.push(`      ${problem.replaceAll("\n", "\n      ")}`);
-  console.log(lines.join("\n"));
-  return problems.length === 0;
+  try {
+    await Promise.race([load(), late]);
+  } catch (error) {
+    check.problems.push(message(error));
+  }
+  clearTimeout(timer);
+  for (const opening of phones) {
+    const phone = await opening.catch(() => null);   // why it did not open is the check's error
+    if (phone) check.problems.unshift(...await phone.close());
+  }
+  check.seconds = ((Date.now() - began) / 1000).toFixed(1);
 }
 
-const waiting = readdirSync(join(ROOT, "checks")).filter(file => file.endsWith(".mjs"));
-const passed = [];
+const browser = await holdBrowser();
+const waiting = [...checks];
 // One check per processor core: drawing 3D without a graphics card needs them.
 await Promise.all(Array.from({ length: availableParallelism() }, async () => {
-  while (waiting.length) passed.push(await run(waiting.shift()));
+  while (waiting.length) {
+    const check = waiting.shift();
+    await current.run(check, () => run(check));
+  }
 }));
-process.exit(passed.every(Boolean) ? 0 : 1);
+await browser.release();
+// The process ends by itself when nothing is left to do. Something left behind must not keep it open.
+// If no check has failed, that is a failure of its own. Otherwise it is most likely what the failed one left.
+setTimeout(() => {
+  if (checks.every(check => !check.problems.length)) elsewhere.problems.push("something was still running 5 s after the last check: is an await missing?");
+  process.exit();
+}, 5000).unref();

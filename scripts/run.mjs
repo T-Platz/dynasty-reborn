@@ -1,7 +1,7 @@
 // node scripts/run.mjs file.ts [args]
 // Runs a TypeScript file of the project in Node, through Vite. The file exports run(args), which returns
-// { text?, files? }, maybe as a promise. The text is printed. `files` maps paths, counted from the project
-// folder, to their content; they are saved.
+// { text?, files? } or nothing, maybe as a promise. The text is printed. `files` maps paths, counted from the
+// project folder, to their content; they are saved.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { createServer } from "vite";
@@ -16,7 +16,7 @@ const vite = await createServer({
 });
 try {
   const { run } = await vite.ssrLoadModule(`/${relative(ROOT, resolve(file))}`);
-  const { text, files = {} } = await run(args);
+  const { text, files = {} } = (await run(args)) ?? {};
   if (text) console.log(text);
   for (const [path, content] of Object.entries(files)) {
     const target = resolve(ROOT, path);
