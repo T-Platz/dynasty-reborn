@@ -33,6 +33,24 @@ What follows from this:
 
 Every building stands on one hex, see [buildings.md](buildings.md). The size of a tile and its heights are in [sizes.ts](../src/view/sizes.ts): about 1 unit for 4 m, so a house is about 2 units high. The models have roughly square bases and leave about 40% of the tile free, so each building type needs a small surrounding of simple shapes. House tiles need several steps of density. The look may lean toward a board game.
 
+## Buildings of the first version
+
+Until the looks of step 4 they are put together from simple solids, one file per type in [looks](../src/view/looks). Each is told apart by one thing that can be seen from far away:
+
+| Building | Sign |
+| --- | --- |
+| Farm | thatched barn, haystacks, sheep |
+| Wheat field | golden wheat inside a fence |
+| Mill | four large sails |
+| Bakery | a giant loaf on the roof, a domed oven with a tall chimney |
+| Storehouse | large slate roof, barrels and crates |
+| House | wine-red roofs, one to four houses |
+| Marketplace | striped awnings on a paved square |
+
+- **One shape, one draw call:** [instances.ts](../src/view/instances.ts) draws all copies of a shape together. Low shapes, such as those of the fields, cast no shadow. A town with every type takes 20 draw calls, shadows included, however large it is.
+- **Fields** are made of six pieces around the corners of the tile. Toward a field on the same height the wheat reaches the edge, elsewhere a fence stands inside the tile.
+- **Houses** get denser at each milestone of their level, up to the fourth step.
+
 ## Icons
 
 26 icons for goods, buildings, signs and buttons, made in the three art rounds on 2027-01-02. One SVG file each in [src/ui/icons](../src/ui/icons).
