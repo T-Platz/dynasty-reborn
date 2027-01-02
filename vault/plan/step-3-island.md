@@ -102,6 +102,11 @@ GitHub has computers with Apple's iPhone simulator, including the iPhone 18 Pro 
 - Five layers of highlights: fits, chosen, range, claim, problem. Each has its own color and its own pattern, so that colors alone are not needed. One draw call per layer.
 - `modes.ts`: exactly one mode is active and receives taps and holds. Switching tidies up after the old one.
 
+**Known from earlier items**
+- `tap` arrives for every single tap, also quick ones and with two thumbs, even while another finger is still down. There is no double tap: the first half of "tap, touch again and drag" counts as a tap as well. So a tap on the map alone must never cost anything.
+- `hold` has the stages start, on, end and lost. On "lost" choose nothing.
+- The camera gets the middle of every tile as `land`, and `heightAt` for the hills. `tile.ts` and `island.ts` know both.
+
 **Done when**
 - For every tile of 20 islands, its middle and six points near its edge lead back to the same tile, at three zoom levels.
 

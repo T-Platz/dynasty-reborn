@@ -137,13 +137,12 @@ export function createGestures(report: (gesture: Gesture) => void, rushing: () =
   }
 
   /**
-   * The map starts to move only after the tolerance, so it is late. It catches up during the next points, by half of
+   * The map starts to move only after the tolerance, so it is late. Pass the one that held it back. It catches up during the next points, by half of
    * each: at once would be a visible jolt, and never would leave the touched spot beside the finger.
    */
-  function startDrag() {
+  function startDrag(tolerance: number) {
     state = "drag";
     report({ kind: "grab", fingers: active().map(({ start }) => start) });
-    const tolerance = fingers.length > 1 ? PINCH_TOLERANCE : TOLERANCE;
     for (const finger of active()) {
       const { x, y, points } = wayOf(finger);
       const late = points > tolerance ? Math.max(0, tolerance - (points - tolerance) / 2) / points : 1;
@@ -195,7 +194,7 @@ export function createGestures(report: (gesture: Gesture) => void, rushing: () =
         zoomY = finger.start.y + way.y * (SECOND_TOLERANCE / way.points);
         zoom(finger);
       } else {
-        startDrag();
+        startDrag(toleranceOf(finger, time));
       }
     } else if (state === "drag" && counts) {
       catchUp(length(x - before.x, y - before.y) / 2);
@@ -260,7 +259,7 @@ export function createGestures(report: (gesture: Gesture) => void, rushing: () =
     if (state === "held") report(holdOf("on", finger, time));
     else if (state === "pressed" && fingers.some(({ since }) => time - since >= HOLD_AFTER)) {
       // Two resting fingers are about to pinch.
-      if (fingers.length > 1) return startDrag();
+      if (fingers.length > 1) return startDrag(PINCH_TOLERANCE);
       state = "held";
       heldAt = time;
       report(holdOf("start", finger, time));

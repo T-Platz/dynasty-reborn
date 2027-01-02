@@ -90,3 +90,13 @@ Accepted after 2 reviews.
 - **Good:** looks like a good board game of timber and parchment, with one clear wine red action. Contrast of at least 5.5 to 1, buttons of at least 48 points. Touches beside the parts reach the map. A new panel takes a few lines.
 - **Round 1 (7/10):** a slightly crooked swipe did not close the sheet, and a long price spilled out of its tile.
 - **Later:** a thumb that pulls in a wide arc (50 degrees aside) does not close the sheet. The check does not prove that scrolling starts at once.
+
+## 3.2 Camera and gestures: 9/10
+
+Accepted after 2 reviews.
+
+- **Good:** exact math: the touched spot stays below the finger, also on hills and while pinching. 4,000 random runs without a jump or a stuck state. Two-thumb tapping counts every tap. Draws only when something moves.
+- **Round 1 (7/10):** the map could be thrown so far that only sea was left, and one slip cost two quick taps. Now at least five tiles always stay in sight, and 6 of 2,000 taps get lost instead of 99.
+- **Fixed while merging:** the map hopped when a drag began right after a tap.
+- **Accepted:** two fingers that touch and leave without moving are two taps, so an aborted pinch can open a building.
+- **Later:** turning the view needs changes in `limits.ts` and in the two-finger drag. `gestures.ts` is the hardest file of the view, keep it from growing.

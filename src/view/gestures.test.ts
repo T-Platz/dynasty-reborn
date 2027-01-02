@@ -358,6 +358,18 @@ describe("one-thumb zoom", () => {
     expect(tapTapDrag({ x: 350, y: 420 }).kinds).toEqual(["down", "up", "tap", "down", "grab", "drag", "up"]);
   });
 
+  it("does not jolt the map when the drag begins right after a tap", () => {
+    for (const ms of [100, 200, 400, 800]) {
+      const hand = setup();
+      hand.tap(200, 400);
+      hand.wait(100);
+      hand.send("down", 1, 200, 400);
+      hand.move(ms, { id: 1, from: { x: 200, y: 400 }, to: { x: 320, y: 400 } });
+      expect(hand.of("drag")[0]!.fingers[0]!.x - 200, `${ms} ms`).toBeLessThan(12);
+      expect(hand.of("drag").at(-1)!.fingers[0]!.x).toBe(320);
+    }
+  });
+
   it("needs a second touch that is soon and near", () => {
     for (const [pause, x] of [[500, 200], [100, 300]] as const) {
       const hand = setup();
