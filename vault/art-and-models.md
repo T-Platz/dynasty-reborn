@@ -41,6 +41,14 @@ Every building stands on one hex, see [buildings.md](buildings.md). The models h
 - **Signs carry one badge:** red X means something is missing, a golden clock means goods are waiting, a green check means full and fine.
 - New icons follow the same rules: 48 units wide, outline 2.5 units, colors from the same palette.
 
+## Menus
+
+The menus look like the buildings: cream plaster in a frame of dark timber, wine red for the one thing to do. Buttons are thick tiles that go down when pressed, not pills. Colors and sizes are in [style.css](../src/ui/style.css), which takes the colors from the icons.
+
+- **Type:** titles, buttons and numbers in [Grenze](https://github.com/Omnibus-Type/Grenze), 600 only, by Omnibus-Type under the [SIL Open Font License](../src/ui/fonts/LICENSE-grenze.txt). It has a medieval touch, stays readable and its digits can have equal width. The file is the Latin subset of about 16 kilobytes. Sentences are in Charter, which every iPhone has.
+- **Why a font file:** the titles carry most of the character, and no font of the iPhone does this.
+- **Parts:** how a panel is made from them is shown at the top of [sheet.ts](../src/ui/sheet.ts), and all of them in `demos/frame.html`.
+
 ## Also in the library
 
 medieval-harbor-port, medieval-gold-mine, medieval-fantasy-inn, medieval-horse-stable, medieval-bell-tower, low-poly-open-barn, low-poly-woolly-sheep, wooden-waterwheel, stone-altar, stone-pedestal-column (the last two could become shrines). There is no ordinary house, road, rock or bakery.

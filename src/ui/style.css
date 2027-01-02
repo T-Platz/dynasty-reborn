@@ -1,0 +1,354 @@
+/*
+ * The look of all menus: half-timbering, as on the buildings of the game. Cream plaster between dark timber,
+ * wine red for the one thing to do. Buttons are thick tiles that go down when pressed.
+ * Text is at least 16px, numbers that change at least 18px, buttons at least 48px.
+ */
+
+/* Grenze by Omnibus-Type, SIL Open Font License 1.1, see fonts/LICENSE-grenze.txt. Only this one weight. */
+@font-face {
+  font-family: "Grenze";
+  src: url("./fonts/grenze-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: block;
+}
+
+.ui {
+  --cream: #f6ebd3;
+  --paper: #fff8e8;
+  --parchment: #e9d7b1;
+  --timber: #4a3326;
+  --timber-dark: #33221a;
+  --timber-light: #7a5a43;
+  --soft: #654a37;
+  --wine: #8e2f3a;
+  --wine-dark: #5e1c26;
+  --straw: #e9c46a;
+  --leaf: #47661f;
+  --display: "Grenze", "Iowan Old Style", Georgia, serif;
+  --text: Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif;
+  --left: max(env(safe-area-inset-left), 10px);
+  --right: max(env(safe-area-inset-right), 10px);
+
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+  color: var(--timber);
+  font: 17px/1.35 var(--text);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-synthesis: none;
+  text-align: left;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+.ui * { box-sizing: border-box; }
+.ui [hidden] { display: none !important; }
+.ui h2, .ui p { margin: 0; }
+.ui h2 { font-size: 27px; line-height: 1.1; }
+
+.ui button {
+  margin: 0;
+  color: inherit;
+  font: 600 19px/1.15 var(--display);
+  font-variant-numeric: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.ui button:focus-visible { outline: 3px solid var(--wine); outline-offset: 2px; }
+.ui .dock-button:focus-visible { outline-color: var(--straw); }
+
+.icon { display: block; flex: none; width: 32px; height: 32px; }
+.icon svg { display: block; width: 100%; height: 100%; }
+
+.number, h2, .top-number, .top-gain, .top-word { font-family: var(--display); font-weight: 600; }
+.number { font-size: 21px; white-space: nowrap; }
+
+/* A board of plaster in a timber frame. */
+.board {
+  background: var(--cream);
+  border: 3px solid var(--timber);
+  border-radius: 10px;
+  box-shadow: 0 4px 0 rgb(51 34 26 / 35%);
+}
+
+/* Top: only for reading, touches go through to the map. */
+.top {
+  display: grid;
+  grid-template-columns: 1.32fr 1.1fr 1.08fr;
+  margin: calc(env(safe-area-inset-top) + 6px) var(--right) 0 var(--left);
+}
+.top-item { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 6px 2px 6px 6px; white-space: nowrap; }
+.top-item + .top-item { border-left: 3px solid var(--timber); }
+.top-item > div { flex: 1; min-width: 0; }
+.top-item > div > * { display: block; }
+.top-item .icon { width: 28px; height: 28px; }
+.top-item:first-child .icon { width: 36px; height: 36px; }
+.top-number { font-size: 24px; line-height: 1.1; }
+.top-item:first-child .top-number { font-size: 27px; line-height: 1; }
+.top-gain { font-size: 18px; line-height: 1.15; color: var(--leaf); }
+.top-word { font-size: 16px; line-height: 1.3; color: var(--soft); }
+.top .bar-track { height: 10px; margin: 5px 6px 5px 0; }
+
+/* Bottom: the tray and the dock, a beam with four panels in it. */
+.bottom { display: flex; flex-direction: column; }
+.tray { display: flex; flex-direction: column; gap: 8px; padding: 0 var(--right) 10px var(--left); }
+.tray:empty { display: none; }
+.tray > * { pointer-events: auto; padding: 12px; }
+
+.dock {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 10px var(--right) max(env(safe-area-inset-bottom), 10px) var(--left);
+  background: var(--timber-dark);
+  border-top: 3px solid var(--timber-light);
+  pointer-events: auto;
+}
+.ui .dock-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 66px;
+  padding: 6px 2px 5px;
+  background: var(--cream);
+  border: 0;
+  border-radius: 6px;
+  box-shadow: inset 0 -4px 0 var(--parchment);
+}
+.dock-button .icon { width: 36px; height: 36px; }
+.ui .dock-button:active { background: var(--parchment); box-shadow: inset 0 3px 0 rgb(51 34 26 / 25%); }
+.ui .dock-button[aria-current="true"] {
+  background: var(--wine);
+  color: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--straw);
+}
+
+/* The sheet. Its head is a beam with two wooden pegs and a notch to pull at. */
+.sheet {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 50%;
+  background: var(--cream);
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 -4px 14px rgb(51 34 26 / 30%);
+  pointer-events: auto;
+  /* Down and out of sight, its shadow too. */
+  transform: translateY(calc(100% + 20px));
+  visibility: hidden;
+  transition: transform 0.24s cubic-bezier(0.3, 0.7, 0.3, 1), visibility 0s 0.24s;
+}
+.sheet.open { transform: none; visibility: visible; transition: transform 0.24s cubic-bezier(0.3, 0.7, 0.3, 1); }
+.sheet.pulled { transition: none; }
+.sheet-beam {
+  flex: none;
+  height: 16px;
+  border-radius: 14px 14px 0 0;
+  background:
+    linear-gradient(var(--timber-light), var(--timber-light)) center / 48px 4px no-repeat,
+    radial-gradient(circle at 20px 50%, var(--straw) 3.5px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 20px) 50%, var(--straw) 3.5px, transparent 4.5px),
+    var(--timber-dark);
+  touch-action: none;
+}
+.sheet header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 3px var(--right) 3px max(var(--left), 14px);
+  border-bottom: 2px solid var(--parchment);
+  touch-action: none;
+}
+.sheet header > .icon { width: 38px; height: 38px; }
+.sheet h2 { flex: 1; min-width: 0; }
+.ui .sheet-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+}
+.sheet-close .icon { width: 30px; height: 30px; }
+.ui .sheet-close:active { background: var(--parchment); }
+.sheet-body {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px max(var(--right), 14px) max(env(safe-area-inset-bottom), 12px) max(var(--left), 14px);
+  /* A shade at an edge shows that there is more beyond it. */
+  background:
+    linear-gradient(var(--cream) 40%, transparent) top / 100% 30px no-repeat local,
+    linear-gradient(transparent, var(--cream) 60%) bottom / 100% 30px no-repeat local,
+    linear-gradient(rgb(74 51 38 / 22%), transparent) top / 100% 10px no-repeat scroll,
+    linear-gradient(transparent, rgb(74 51 38 / 22%)) bottom / 100% 12px no-repeat scroll;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Parts. */
+.stack { display: flex; flex-direction: column; gap: 8px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.fact { padding-bottom: 2px; border-bottom: 2px dotted var(--parchment); }
+
+.ui .button, .ui .switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  text-align: left;
+}
+.ui .button {
+  padding: 7px 12px;
+  background: var(--paper);
+  border: 2px solid var(--timber);
+  border-radius: 8px;
+  box-shadow: 0 3px 0 var(--timber);
+  margin-bottom: 3px;
+}
+.ui .button:active { translate: 0 3px; background: var(--parchment); box-shadow: none; }
+.ui .button.main { background: var(--wine); border-color: var(--wine-dark); color: var(--paper); box-shadow: 0 3px 0 var(--wine-dark); }
+.ui .button.main:active { background: var(--wine-dark); box-shadow: none; }
+/* Too expensive: flat and pale, but still easy to read. */
+.ui .button.short {
+  background: var(--parchment);
+  border-color: var(--timber-light);
+  color: var(--soft);
+  box-shadow: none;
+}
+/* A button with words only has them in the middle. */
+.button:has(> .button-words:first-child):has(> .button-price[hidden]) .button-words { text-align: center; }
+.ui .button.chosen { border-color: var(--wine); box-shadow: 0 0 0 3px var(--wine); }
+.button .icon { width: 36px; height: 36px; }
+.button.short > .icon { filter: saturate(0.35); }
+.button-words { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.button-label { font-size: 20px; }
+.button-detail { font: 16px/1.3 var(--text); }
+.button-price {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  font-size: 21px;
+  white-space: nowrap;
+}
+.ui .button-price .icon { width: 24px; height: 24px; }
+.button.short .button-price { color: var(--wine); }
+.button.saying .button-price { animation: refuse 0.3s; }
+@keyframes refuse {
+  25% { translate: -5px 0; }
+  75% { translate: 5px 0; }
+}
+.button-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 28px;
+  padding: 1px 7px 2px;
+  background: var(--timber);
+  border: 2px solid var(--cream);
+  border-radius: 6px;
+  color: var(--paper);
+  font-size: 18px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+/* A row of upright tiles that scrolls sideways. */
+.row { display: flex; gap: 10px; overflow-x: auto; padding: 8px 8px 6px 3px; scrollbar-width: none; touch-action: pan-x pan-y; }
+.row::-webkit-scrollbar { display: none; }
+.ui .button.tile {
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  width: 92px;
+  padding: 8px 2px 6px;
+  text-align: center;
+}
+.button.tile .icon { width: 48px; height: 48px; }
+.button.tile .button-words { flex: none; max-width: 100%; }
+.button.tile .button-label { font-size: 17px; }
+.ui .button.tile .button-price .icon { width: 20px; height: 20px; }
+.button.tile .button-price { font-size: 19px; gap: 3px; }
+.button.tile .button-need { font-size: 17px; }
+
+.ui .switch { padding: 4px 0; background: none; border: 0; }
+.switch-track {
+  flex: none;
+  width: 64px;
+  height: 34px;
+  padding: 3px;
+  background: var(--parchment);
+  border: 2px solid var(--timber);
+  border-radius: 8px;
+}
+.switch-knob {
+  display: block;
+  width: 24px;
+  height: 24px;
+  background: var(--paper);
+  border: 2px solid var(--timber);
+  border-radius: 5px;
+  transition: translate 0.15s;
+}
+.switch[aria-checked="true"] .switch-track { background: var(--wine); }
+.switch[aria-checked="true"] .switch-knob { translate: 30px 0; }
+
+.bar-track {
+  position: relative;
+  height: 16px;
+  background: var(--parchment);
+  border: 2px solid var(--timber);
+  border-radius: 5px;
+}
+.bar .bar-track { margin-top: 3px; }
+.bar-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--straw);
+  border-radius: 2px;
+  transition: width 0.3s;
+}
+.leaf .bar-fill { background: #7d9c45; }
+.wine .bar-fill { background: var(--wine); }
+.bar-mark {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--timber-dark);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1.5px var(--paper);
+}
+
+.notice { display: flex; align-items: center; gap: 12px; padding: 7px 12px; background: var(--parchment); border-radius: 8px; }
+.notice .icon { width: 38px; height: 38px; }
+.notice p { flex: 1; }
+
+/* Less motion: by the setting of the game or of the phone. */
+.ui.calm * { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .ui * { transition: none !important; animation: none !important; }
+}
