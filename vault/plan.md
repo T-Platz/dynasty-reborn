@@ -51,7 +51,7 @@ Status: open, in work, done. Items marked with ⚠ are very complex: Opus builds
 
 | Item | Needs | Status |
 | --- | --- | --- |
-| 3.1 The running game | step 2 | open |
+| 3.1 The running game | step 2 | in work |
 | 3.2 Camera and gestures ⚠ | 2.1 | done |
 | 3.3 The island in 3D | 2.1, 2.9 | done |
 | 3.4 Frame and style of the screen | 2.1, 2.3 | done |
