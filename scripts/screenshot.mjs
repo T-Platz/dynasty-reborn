@@ -1,55 +1,33 @@
-// Builds nothing itself: run `npm run build` first, then `npm run shot`.
-// Opens the finished page at the screen size of an iPhone 18 Pro, from a subfolder as on GitHub Pages, and fails on any error.
-// Needs Playwright with Chromium. It is not a dependency of the game: install it globally if it is missing.
-import { execSync } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
-import { createServer } from "node:http";
-import { createRequire } from "node:module";
-import { extname, join, normalize } from "node:path";
+// npm run shot [page] [-- --live]
+// Saves one picture per mode of the bench in screenshots/ and fails on any problem.
+// Without a page it takes the game (run `npm run build` first). Example: npm run shot demos/camera.html
+import { basename, join } from "node:path";
+import { openPhone, ROOT } from "./phone.mjs";
 
-function loadPlaywright() {
-  const require = createRequire(import.meta.url);
+const args = process.argv.slice(2);
+const live = args.includes("--live");
+const path = args.find(arg => !arg.startsWith("--")) ?? "";
+const name = path ? basename(path.split("?")[0], ".html") : "game";
+
+async function shoot(mode) {
+  const phone = await openPhone({ mode, path, live });
+  const picture = `screenshots/${name}-${mode}.png`;
+  const problems = [];
   try {
-    return require("playwright");
-  } catch {
-    return require(join(execSync("npm root -g").toString().trim(), "playwright"));
+    await phone.page.waitForLoadState("networkidle");
+    if (!path) await phone.page.waitForSelector("canvas");
+    await phone.page.waitForTimeout(1500);
+    await phone.page.screenshot({ path: join(ROOT, picture) });
+    console.log(`Picture: ${picture}`);
+  } catch (error) {
+    problems.push(error.message);
   }
+  return [...await phone.close(), ...problems];
 }
 
-const FOLDER = "/dynasty-reborn/";
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".glb": "model/gltf-binary" };
-const server = createServer((request, response) => {
-  const path = new URL(request.url, "http://localhost").pathname;
-  try {
-    if (!path.startsWith(FOLDER)) throw new Error("outside the folder");
-    const file = normalize(path.slice(FOLDER.length) || "index.html");
-    if (file.startsWith("..")) throw new Error("outside the folder");
-    const body = readFileSync(join("dist", file));
-    response.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(body);
-  } catch {
-    response.writeHead(404).end();
-  }
-});
-await new Promise(done => server.listen(0, "127.0.0.1", done));
-
-const browser = await loadPlaywright().chromium.launch();
-const problems = [];
-try {
-  const page = await browser.newPage({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
-  page.on("pageerror", error => problems.push(error.message));
-  page.on("console", message => message.type() === "error" && problems.push(message.text()));
-  page.on("response", answer => answer.status() >= 400 && problems.push(`${answer.status()} ${answer.url()}`));
-  await page.goto(`http://127.0.0.1:${server.address().port}${FOLDER}`);
-  await page.waitForSelector("canvas");
-  await page.waitForTimeout(1500);
-  mkdirSync("screenshots", { recursive: true });
-  await page.screenshot({ path: "screenshots/phone.png" });
-} finally {
-  await browser.close();
-  server.close();
-}
-if (problems.length) {
-  console.error(problems.join("\n"));
+const problems = new Set((await Promise.all(["app", "safari"].map(shoot))).flat());
+if (problems.size) {
+  console.error([...problems].join("\n"));
   process.exit(1);
 }
-console.log("No errors. Picture: screenshots/phone.png");
+console.log("No problems.");

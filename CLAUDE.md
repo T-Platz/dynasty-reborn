@@ -7,7 +7,11 @@ A single-player mobile browser game in low-poly 3D: a growing medieval island to
 ## Commands
 
 - `npm run dev` starts the game, `npm test` runs the tests
-- `npm run build` checks types and builds, `npm run shot` then checks the build at the screen size of an iPhone 18 Pro and saves a picture in `screenshots/`
+- `npm run build` checks types and builds
+- `npm run shot` then opens the build as an iPhone 18 Pro, as installed app and as Safari tab, and saves a picture of each in `screenshots/`. `npm run shot demos/name.html` does the same for a demo page.
+- `npm run check` runs every file in `checks/` with real touch input. How to write one: top of `scripts/phone.mjs`.
+- `npm run shot -- --live` and `npm run check -- --live` use the published page
+- `node scripts/run.mjs file.ts` runs the function `run(args)` of a TypeScript file in Node
 
 ## Rules
 
