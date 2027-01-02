@@ -31,7 +31,7 @@ Status: open, in work, done. Items marked with ⚠ are very complex: Opus builds
 
 | Item | Needs | Status |
 | --- | --- | --- |
-| 2.1 Test bench for the iPhone 18 Pro | | in work |
+| 2.1 Test bench for the iPhone 18 Pro | | done |
 | 2.2 Safari's engine on GitHub | 2.1 | open |
 | 2.3 Shared types and data files | | done |
 | 2.4 Levels and prices | 2.3 | done |

@@ -51,3 +51,12 @@ Accepted after 2 reviews.
 - **Good:** "max" gives the same levels as a slow reference in 7,300 cases, also with 100 buildings. No way to make a profit in 800,000 steps. The tests noticed all 17 deliberate mistakes.
 - **Good to know:** among equally low buildings the older one goes first. The refund is not rounded, so gold can have fractions.
 - **Later:** one test with 100 buildings depends on today's balance numbers.
+
+## 2.1 Test bench for the iPhone 18 Pro: 9/10
+
+Accepted after 3 reviews.
+
+- **Good:** real touch input with one and two fingers, safe areas as on the phone, and every error, missing file and request to another server is reported once. Nothing it ignores hides a real failure.
+- **Rounds 1 and 2 (7/10 each):** a mistake in one check could end the whole run, and a long press arrived as a tap on a busy page.
+- **Good to know:** one shared browser for all checks was measured and is half as fast. On a busy page a hold lasts longer than asked.
+- **Later:** installed mode has no `display-mode: standalone`, which matters for the install hint in step 5. A long press here cannot prove that an iPhone shows no system menu.
