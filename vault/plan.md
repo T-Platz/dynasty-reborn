@@ -55,7 +55,7 @@ Status: open, in work, done. Items marked with ⚠ are very complex: Opus builds
 | 3.2 Camera and gestures ⚠ | 2.1 | in work |
 | 3.3 The island in 3D | 2.1, 2.9 | in work |
 | 3.4 Frame and style of the screen | 2.1, 2.3 | in work |
-| 3.5 Trial: a simulated iPhone 18 Pro on GitHub | 2.2 | open |
+| 3.5 Trial: a simulated iPhone 18 Pro on GitHub | 2.2 | in work |
 | 3.6 From finger to tile | 3.2, 3.3 | open |
 | 3.7 Buildings in 3D, simple | 3.3 | open |
 | 3.8 Building panel | 3.1, 3.4 | open |
