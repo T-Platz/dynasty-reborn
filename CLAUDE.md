@@ -7,12 +7,12 @@ A single-player mobile browser game in low-poly 3D: a growing medieval island to
 ## Commands
 
 - `npm run dev` starts the game, `npm test` runs the tests
-- `npm run build` checks types and builds, `npm run shot` then checks the build at phone size and saves a picture in `screenshots/`
+- `npm run build` checks types and builds, `npm run shot` then checks the build at the screen size of an iPhone 18 Pro and saves a picture in `screenshots/`
 
 ## Rules
 
 - **Scope:** no accounts, server or online features. Must work offline. Mechanics may be inspired by other games; names, text, art and numbers are our own.
-- **Phone first:** portrait, one-handed, readable on a small screen. Menus in HTML/CSS.
+- **Phone first:** portrait, one-handed, readable on a small screen. The iPhone 18 Pro is the main device for tests. Menus in HTML/CSS.
 - **Code:** TypeScript. Kit files of the plugin in `src/kit/` stay JavaScript.
 - **Data apart from 3D:** buildings, recipes and balance numbers live in data files. Economy code never imports Three.js and has tests.
 - **Paths are relative,** because the game runs in a subfolder on GitHub Pages.
@@ -21,7 +21,9 @@ A single-player mobile browser game in low-poly 3D: a growing medieval island to
 
 ## Workflow
 
-- For a new step, show a short plan and wait for an OK.
+- **Coordinator and subagents:** the first version is cut into items in [vault/plan.md](vault/plan.md). Subagents build them, the main session coordinates, checks and merges. Both follow [vault/plan/how-we-work.md](vault/plan/how-we-work.md).
+- For a new step, show a short plan and wait for an OK. Merging to `main` publishes the game and needs an OK each time.
+- Test the local build. Use the published page only for a last look after a merge.
 - Before every commit: `npm test`, `npm run build`, `npm run shot`, and look at the picture.
 - Update the vault in the same commit as the change it describes. Add new files to its index. Numbers stay in the data files; the vault links to them.
 - In the vault, "Proposal" means not agreed. Don't build it as if it were decided.

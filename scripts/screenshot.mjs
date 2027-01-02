@@ -1,5 +1,5 @@
 // Builds nothing itself: run `npm run build` first, then `npm run shot`.
-// Opens the finished page at phone size, from a subfolder as on GitHub Pages, and fails on any error.
+// Opens the finished page at the screen size of an iPhone 18 Pro, from a subfolder as on GitHub Pages, and fails on any error.
 // Needs Playwright with Chromium. It is not a dependency of the game: install it globally if it is missing.
 import { execSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -35,7 +35,7 @@ await new Promise(done => server.listen(0, "127.0.0.1", done));
 const browser = await loadPlaywright().chromium.launch();
 const problems = [];
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const page = await browser.newPage({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
   page.on("pageerror", error => problems.push(error.message));
   page.on("console", message => message.type() === "error" && problems.push(message.text()));
   page.on("response", answer => answer.status() >= 400 && problems.push(`${answer.status()} ${answer.url()}`));

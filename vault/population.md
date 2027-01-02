@@ -9,6 +9,8 @@
 - **Happiness is shown per rank,** not per house.
 - **Some needs work in an area.** A chapel serves the houses around it, not the whole island. For the rank, the share of its residents that are in range counts. The panel shows one line, for example "Chapel 80%", and tapping it marks the houses without a chapel on the map.
 - **Residents get all goods at a marketplace.** It hands out everything from the store, without a limit, to the houses in range. A house without one can be built, but its residents consume nothing and their needs for goods are not met.
+- **If there is too little,** all houses with a marketplace get the same share.
+- **Everybody pays a tiny base tax,** even without bread, so that a player without gold is never stuck.
 
 **Renown comes from met needs.** Every need gives renown, depending on how many residents have it and how well it is met:
 
@@ -27,11 +29,9 @@ The screen may stay simple, for example one number for the renown a reset would 
 | Goods | the house has a marketplace in range and the store has enough | bread, cloth |
 | Area | the house is in range of the building | chapel |
 
-If the store has too little, all houses with a marketplace get the same share.
-
 Public buildings serve everyone in range, without a limit. Their price is the tile they stand on.
 
-**Each need has two values in the data files:** the tax and the renown it gives. So happier residents pay more. On top of that, every resident pays a tiny base tax, so that a player without gold is never stuck.
+**Each need has two values in the data files:** the tax and the renown it gives. So happier residents pay more.
 
 **Promotion is one tap.** A house can be promoted when its needs are met. It costs gold and, later, building materials. A second button promotes all that can be paid for. The house keeps its level.
 

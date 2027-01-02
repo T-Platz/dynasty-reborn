@@ -2,7 +2,7 @@
 
 Read this first, then open only the files your task needs.
 
-**Status (2027-01-01):** The design of the first version is settled. Step 1 of the [roadmap](roadmap.md), the project setup, is done; `main` is published at <https://t-platz.github.io/dynasty-reborn/>. Next is step 2, the economy without 3D. It waits for the OK of the project owner.
+**Status (2027-01-02):** The design of the first version is settled. Step 1 of the [roadmap](roadmap.md), the project setup, is done; `main` is published at <https://t-platz.github.io/dynasty-reborn/>. Steps 2 to 5 are planned in [plan.md](plan.md). Step 2, the economy without 3D, waits for the OK of the project owner.
 
 | File | What is in it |
 | --- | --- |
@@ -14,6 +14,13 @@ Read this first, then open only the files your task needs.
 | [art-and-models.md](art-and-models.md) | Style, models, performance budget, what we measured |
 | [decisions.md](decisions.md) | What is decided, when and why, plus the open questions |
 | [roadmap.md](roadmap.md) | Milestones and their order |
+| [plan.md](plan.md) | The first version in 54 small items, with their status |
+| [plan/how-we-work.md](plan/how-we-work.md) | Rules for the coordinator and for subagents |
+| [plan/step-2-economy.md](plan/step-2-economy.md) | Items 2.1 to 2.15 |
+| [plan/step-3-island.md](plan/step-3-island.md) | Items 3.1 to 3.17 |
+| [plan/step-4-looks.md](plan/step-4-looks.md) | Items 4.1 to 4.13 |
+| [plan/step-5-polish.md](plan/step-5-polish.md) | Items 5.1 to 5.9 |
+| [architecture.md](architecture.md) | Parts of the code, the contract between them, how a second and time away are calculated |
 | [ideas.md](ideas.md) | Ideas that are not planned |
 
 ## How to read and keep this vault

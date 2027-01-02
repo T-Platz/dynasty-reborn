@@ -1,0 +1,164 @@
+# Architecture
+
+How the code is cut into parts, so that several agents can work on it at the same time. The types below are a contract. Item 2.3 of the [plan](plan.md) puts them into code; from then on the code is the truth and this page explains why it is built that way.
+
+## Parts
+
+Each part may use only the parts above it.
+
+| Folder in `src/` | Job |
+| --- | --- |
+| `data` | Numbers and texts, no logic |
+| `grid` | Hex math |
+| `island` | World and seed become tiles |
+| `economy` | All rules: links, production, prices, time away, actions, saving |
+| `sim` | Simulated player, only for tests and reports |
+| `game` | The running game: clock, storage, events |
+| `view` | 3D: island, buildings, camera, signs |
+| `ui` | HTML/CSS: bars, panels, cards |
+| `main.ts` | Puts everything together |
+
+## Rules
+
+- **The first five parts are pure.** No Three.js, no browser, no clock, no random numbers. Time and seeds come in as parameters. So everything about the economy can be tested in milliseconds. A test guards this.
+- **The state of a run is plain data** and is saved as it is. Only `act` and `tick` change it.
+- **One place for multipliers:** `economy/rates.ts`. Renown, research and shrines will be added there later and nowhere else.
+- **View and UI never calculate the economy.** They show what `overview` says.
+- **UI does not know Three.js.** It uses the small `View` interface.
+- **All texts are in one file,** `data/texts.ts`, with one section per part of the screen.
+- **No numbers in tests.** Tests of rules read them from the data files, so that a new balance does not break them.
+
+## Contract
+
+```ts
+// data
+type Good = "wheat" | "flour" | "bread";
+type BuildingType = "farm" | "field" | "mill" | "bakery" | "storehouse" | "house" | "marketplace";
+
+interface BuildingData {
+  price: { first: number; growth: number };                       // every further one costs more
+  levels?: { first: number; growth: number };                     // missing: has no levels
+  rule?: { on: "plain" | "hill" } | { touches: BuildingType };    // one field, so never more than one rule
+  makes?: { good: Good; perMinute: number; from?: { good: Good; amount: number } };
+  perField?: number;                                              // farm: extra output per touching field
+  collects?: { perMinute: number; room: number };                 // storehouse: collecting power, store limit
+  residents?: number;                                             // house
+}
+
+// island
+interface Tile { hex: Hex; height: 0 | 1 | 2; cover: "none" | "forest" | "rock" }   // coast, plain, hill
+interface Island { world: string; seed: number; tiles: Map<string, Tile>; start: Hex[] }
+generateIsland(world: World, seed: number): Island;
+buildable(tile: Tile | undefined): boolean;                       // plain or hill without cover
+
+// economy: state
+interface Building { id: number; type: BuildingType; hex: Hex; level: number; yard: number; boost: number }
+interface Run {
+  world: string; seed: number; seconds: number; gold: number; store: Record<Good, number>;
+  land: Hex[]; buildings: Building[]; nextId: number;
+}
+interface Forever {}                                              // renown and research come here later
+interface Settings { sound: boolean; lessMotion: boolean }
+interface Save { version: number; savedAt: number; run: Run; forever: Forever; settings: Settings }
+type Check = { ok: true } | { ok: false; why: Why };              // Why: a fixed list of reasons
+
+// economy: rules
+effect(level): number;  nextMilestone(level): number;  goals(level): number[];
+buildingPrice(type, owned): number;  levelPrice(type, from, to): number;
+affordableLevels(type, from, gold): number;  landPrice(claimed): number;
+findLinks(buildings): Links;
+fits(island, run, type, hex, moving?): Check;  fittingTiles(island, run, type): Hex[];
+claimable(island, run, hex): Check;  claimableTiles(island, run): Hex[];
+share(offers, wants, links, move): void;
+newRun(island): Run;
+act(island, run, action): Check;                                  // everything or nothing
+prepare(run, forever): Ready;                                     // links and rates; again after every action except boost
+tick(run, ready, flows): void;                                    // exactly one second
+advance(run, forever, seconds): AwayReport;
+overview(run, ready, flows): Overview;
+toText(save): string;  fromText(text): { save: Save } | { why: Why };
+
+type Action =
+  | { do: "build"; type: BuildingType; hex: Hex } | { do: "move"; id: number; hex: Hex }
+  | { do: "remove"; id: number }                  | { do: "upgrade"; ids: number[]; to: number | "max" }
+  | { do: "claim"; hex: Hex }                     | { do: "boost"; id: number; seconds: number };
+
+interface Overview {
+  goldPerMinute: number;
+  goods: Record<Good, { stock: number; limit: number; made: number; used: number }>;   // made and used per minute
+  residents: { all: number; withMarketplace: number; breadShare: number };             // share from 0 to 1
+  buildings: Map<number, { running: number; sign: Sign | null }>;                       // running from 0 to 1
+  bottleneck: { kind: "making"; good: Good } | { kind: "collecting" | "marketplace" | "houses" };
+}
+type Sign = "noGoods" | "notCollected" | "noStorehouse" | "storeFull" | "noFarm" | "noMarketplace";
+
+interface AwayReport {
+  seconds: number; gold: number; made: Record<Good, number>;
+  first: { good: Good; became: "full" | "empty" } | null;         // the good that ran full or empty first
+}
+
+// game
+interface Game {
+  readonly island: Island; readonly run: Run; readonly overview: Overview; readonly settings: Settings;
+  act(action: Action): Check;
+  on(event: "second" | "town" | "land" | "returned" | "loaded", listener): () => void;
+  exportText(): string;  importText(text: string): Check;  startAnew(): void;
+}
+
+// view: all the UI knows about 3D
+interface View {
+  tileAt(x: number, y: number): Hex | null;
+  screenOf(hex: Hex): { x: number; y: number };
+  show(layer: "fits" | "chosen" | "range" | "claim" | "problem", hexes: Hex[]): void;
+  ghost(type: BuildingType | null, hex?: Hex): void;
+  moveTo(hex: Hex): void;
+  stats(): { calls: number; triangles: number };
+}
+interface Mode { tap(hex: Hex | null): void; hold?(hex: Hex, seconds: number): void; leave(): void }
+
+// view: what stands on a tile, one file per building type in view/looks
+interface Look {
+  shapes: Record<string, BufferGeometry>;                         // each one is one draw call, colors in the corners
+  parts(building: Building, touching: Building[]): Part[];        // may depend on level, tile and neighbors
+}
+interface Part { shape: string; x?: number; z?: number; turn?: number; spins?: boolean }   // spins: as fast as the building is busy
+```
+
+Types that are not spelled out here belong to the item that builds them: `World` (2.9), `Links` (2.5), `Ready` and `Flows` (2.10). The list of reasons in `Why` is settled in 2.3.
+
+## One second of the economy
+
+Every producer has a small **yard** for its finished goods. The yard is what makes the calculation simple: nobody has to know in advance what others will take.
+
+1. Residents with a marketplace eat from the store. If there is too little, all get the same share.
+2. Everybody pays the base tax. Fed residents pay more, in step with their share.
+3. Producers work in the order of the chain. Each takes what it needs to be fully busy: first from the yards of neighbors, then from the store if a storehouse is in range. What it makes goes into its own yard. A full yard stops it.
+4. Storehouses collect what is left in the yards within range, limited by their collecting power and the room in the store.
+
+Direct neighbors fetch before the storehouses collect. That alone gives "neighbors first" and "nothing is thrown away".
+
+**When a limit shrinks,** for example because a storehouse was removed, what lies above it stays until it is used. Until then nothing is added.
+
+Wherever several give to several, `share` splits fairly: in rounds, each giver offers its goods in proportion to what the takers still want.
+
+## Time away
+
+Playing every second of a long absence would take too long, so `advance` jumps:
+
+1. Play one minute, second by second, and note how much every stock, every yard and the gold changed.
+2. If two minutes in a row changed everything by the same amount, jump ahead: as many whole minutes as fit before the next turning point, minus one. A turning point is when a stock or a yard runs empty, reaches its limit or falls back below it, or when a speed-up from tapping ends.
+3. Go on until the time is used up. Play the last seconds singly.
+4. A few towns never settle exactly. After 300 played minutes, take the average of half an hour, jump to the next point where a stock runs empty or full, at most 8 times, and then to the end.
+
+**Tried before planning** with throwaway code and more than 2,000 random towns: a whole year away took at most 0.35 seconds. Compared with playing every second, gold and stocks differed by less than 0.1%. Three traps showed up:
+- Yards must take part in the jump.
+- A yard that fills very slowly is not a reason to keep waiting.
+- Speed-ups that end and limits that shrank below the stock are turning points too. Without them, half of the towns were wrong, with gold off by up to 47%.
+
+## How a tap travels
+
+Gesture > tile > current mode > action > event > 3D and menus. Only one mode is active: looking around, placing, moving or claiming. It decides what a tap means. So a new feature adds a mode and does not touch the others.
+
+## Demo pages
+
+Every part that can be seen has its own page in `demos/`, with fixed data. It shows the part alone, can be photographed and is not part of the finished game.

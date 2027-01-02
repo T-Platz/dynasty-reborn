@@ -6,10 +6,12 @@ One island, 3 resources, one production chain, houses with one population tier, 
 
 Order:
 1. **Done:** CLAUDE.md, project setup, tests, deployment to GitHub Pages. A nearly empty page opens at phone size and is published from `main`.
-2. The economy without 3D: data files, production, needs, offline time, save with export and import, all tested. A simulated player checks the pace.
-3. Island from a seed, camera, pan and pinch, placing buildings.
+2. The economy without 3D: data files, production, needs, time away, saving, island from a seed, all tested. A simulated player checks the pace.
+3. Island in 3D, camera, pan and pinch, placing buildings, panels.
 4. Models, light versions, fields, houses, bakery, carts.
-5. Menus, first steps for new players, sounds, installable and offline.
+5. Menu with export and import, first steps for new players, sounds, installable and offline.
+
+Steps 2 to 5 are cut into small items in [plan.md](plan.md).
 
 ## 2. Prestige (proposal: before more content)
 

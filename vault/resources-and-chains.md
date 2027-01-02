@@ -33,6 +33,10 @@
 
 Storehouses can be built in any number, and each costs a tile. So tiles stay the real limit.
 
+**Neighbors first.** A mill uses wheat from farms close by before it takes any from the store. Taking out of the store does not use collecting power.
+
+**Nothing is thrown away.** Every producer has a small yard for its finished goods. Neighbors fetch from it, then storehouses collect the rest. When the yard is full, the building stops and shows a sign.
+
 **Tapping** a production building speeds it up for a short while. Holding the finger down does the same as tapping fast.
 
 **No cap on time away.** Production runs however long the app was closed. Nothing breaks:
@@ -46,13 +50,11 @@ Storehouses can be built in any number, and each costs a tile. So tiles stay the
 
 **Details of travel,** to be tuned while playing:
 - Touching tiles are 1 tile apart. Producers reach each other over 2 tiles. A storehouse should reach a little further than that, 3 tiles at first. All ranges are numbers in the data files.
-- Goods from a neighbor are used first. What is missing comes from the store, if a storehouse is in range. Taking out does not use collecting power.
-- What a neighbor does not fetch goes to the storehouse. If nobody takes it, the producer slows down and shows a sign.
 - Goods in range of several storehouses go to the one with room to spare.
 
-**Carts are for the eye.** They show the traffic between buildings but cause no delay. That keeps the economy exact and easy to calculate for time away: only the store has stocks, direct goods are a plain flow.
+**Carts are for the eye.** They show the traffic between buildings but cause no delay. That keeps the economy exact and easy to calculate for time away: goods are in a yard or in the store, never on the road.
 
-**Calculating time away.** From rates and the moments when a good runs out or fills up, not by replaying every tick. This is fast, exact and works for a year as well as for a minute. A clock that was set back counts as zero time. On return, one short card shows what was made.
+**Calculating time away.** The game plays a few minutes second by second and, as soon as nothing changes its pace any more, jumps to the next moment when a good runs out or fills up. This was tried out: it is fast, works for a year as well as for a minute, and gives the same result as staying. Details in [architecture.md](architecture.md). A clock that was set back counts as zero time. On return, one short card shows what was made.
 
 ## Possible chains for later tiers
 

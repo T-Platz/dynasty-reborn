@@ -24,7 +24,7 @@ Original files from the GitHub repository. Each material is one draw call.
 
 What follows from this:
 
-- **The originals are too heavy for a town.** About 50 buildings would use up all triangles, and half as many if shadows are drawn in every frame. Proposal: each model gets a light version with its materials merged into one.
+- **The originals are too heavy for a town.** About 50 buildings would use up all triangles, and half as many if shadows are drawn in every frame. Proposal: each model gets a light version with its materials merged into one. Tried on 2027-01-02: at about 1,500 triangles they look almost like the originals, at 800 the roofs get holes. The sails of the windmill have to be rebuilt.
 - **Draw calls are solved by merging materials.** One building type is then one draw call, however often it stands there.
 - **Colors do not match yet.** The buildings share cream walls, dark timber and wine-red roofs. The two trees are turquoise with salmon trunks and must be recolored.
 - **Proposal: shadows are redrawn only when the town changes,** and the picture only when something moves. This saves battery.

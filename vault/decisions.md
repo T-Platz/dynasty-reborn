@@ -4,11 +4,26 @@ Newest first. Each entry has a date and a reason. A changed decision gets a new 
 
 ## Open questions
 
-None that block the first version. Left for later, when there is something to play:
+The [plan](plan.md) makes seven small choices that wait for an OK, see "Small choices in this plan". Left for later, when there is something to play:
 
 - Exact numbers, such as ranges, prices and milestone levels.
 - Names and needs of the second and third rank.
 - The list of research projects, shrines and worlds.
+
+## 2027-01-02: Subagents build, a coordinator checks
+
+The first version is cut into small items with a fixed contract between them. A fresh subagent builds each one, the coordinator checks and merges. See [plan.md](plan.md).
+*Reason:* the owner's wish. Small items can be built side by side and checked one by one.
+
+## 2027-01-02: Tests aim at the iPhone 18 Pro
+
+Every check runs at its screen size, as installed app and as Safari tab. Work is tested with the local build; the published page is only checked after a merge. Safari's engine is missing locally, so GitHub will test with it (items 2.2 and 3.5 of the plan).
+*Reason:* the owner's wish. From a change to a picture takes about 4 seconds locally. The published page needs a merge to `main` and about half a minute, and shows the same build.
+
+## 2027-01-02: Four rules of the economy
+
+With too little bread, all houses with a marketplace get the same share. Everybody pays a tiny base tax. Goods from neighbors are used before those from the store. A producer whose goods nobody takes stops, and nothing is thrown away.
+*Reason:* fair, easy to explain, and nobody can get stuck.
 
 ## 2027-01-01: Production and collecting are balanced bottlenecks
 
