@@ -31,7 +31,7 @@ What follows from this:
 
 ## The tile as a stage
 
-Every building stands on one hex, see [buildings.md](buildings.md). The models have roughly square bases and leave about 40% of the tile free, so each building type needs a small surrounding of simple shapes. House tiles need several steps of density. The look may lean toward a board game.
+Every building stands on one hex, see [buildings.md](buildings.md). The size of a tile and its heights are in [sizes.ts](../src/view/sizes.ts): about 1 unit for 4 m, so a house is about 2 units high. The models have roughly square bases and leave about 40% of the tile free, so each building type needs a small surrounding of simple shapes. House tiles need several steps of density. The look may lean toward a board game.
 
 ## Icons
 

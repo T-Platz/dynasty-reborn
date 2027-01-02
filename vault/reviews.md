@@ -100,3 +100,12 @@ Accepted after 2 reviews.
 - **Fixed while merging:** the map hopped when a drag began right after a tap.
 - **Accepted:** two fingers that touch and leave without moving are two taps, so an aborted pinch can open a building.
 - **Later:** turning the view needs changes in `limits.ts` and in the two-finger drag. `gestures.ts` is the hardest file of the view, keep it from growing.
+
+## 3.3 The island in 3D: 9/10
+
+Accepted after 2 reviews.
+
+- **Good:** no open edge in 12,288 combinations of neighbors. At most 10,610 triangles and 4 draw calls. Claimed land is fresh and inviting, every kind of land can be told apart.
+- **Round 1 (7/10):** a dark gap along hill coasts, tiny holes at hill corners, muddy colors of claimed hills.
+- **Fixed while merging:** a thin blue line along walls seen edge-on, a crash on land that is not on the island, pale unclaimed hills.
+- **Later (step 4):** the sea stands still, and the island still looks like a board. A claimed hill without a visible slope differs from the plain only by its lighter green.

@@ -122,6 +122,10 @@ GitHub has computers with Apple's iPhone simulator, including the iPhone 18 Pro 
 - New and upgraded buildings bounce briefly.
 - `ghost` shows a building before it is placed.
 
+**Known from earlier items**
+- `sizes.ts` has the measures: `TILE_RADIUS`, `topOf(tile)` for the height of the ground, and `FLAT_RADIUS`, up to which a tile is flat. A building stays inside that.
+- The camera looks down at 48 degrees with a lens of 18 degrees. The demo uses `createCamera` and the real island.
+
 **Done when**
 - The demo shows all seven types side by side, and a stranger names at least six. It also shows a house in two steps, a busy and an idle mill, and three fields that touch.
 - 200 buildings need at most 20 draw calls. Adding one takes less than 2 milliseconds.
@@ -140,6 +144,7 @@ GitHub has computers with Apple's iPhone simulator, including the iPhone 18 Pro 
 **Not here:** the menu on a long press (3.12), the moving itself (3.13).
 
 **Known from earlier items**
+- About every third level brings no extra gold right away, because another building is the limit. The panel must not promise gold then. It shows what this building can do afterwards, and says in a few words what holds the town back.
 - How a panel is opened, filled and updated is described at the top of `src/ui/sheet.ts` and `frame.ts`.
 - As a Safari tab, half a screen is only 340 points high. The main action must be visible there without scrolling.
 
@@ -246,6 +251,7 @@ Until now every part lived on its own demo page. From here on there is one real 
 
 **Known from earlier items**
 - The price and the button belong into `frame.tray`, see `demos/frame.html?mode`.
+- `showLand` takes the whole land and repaints only what changed, in less than a millisecond.
 
 **Done when**
 - The check claims five tiles in a row by touch. The price rises each time and is right.
@@ -274,7 +280,7 @@ Until now every part lived on its own demo page. From here on there is one real 
 
 **Do**
 - A small sign above every building that has a problem, with the icon from `icons.ts`. It always has the same size on the screen.
-- It appears only after the problem has lasted 3 seconds, so that nothing flickers.
+- It appears only after the problem has lasted 3 seconds, so that nothing flickers. `overview` already takes care of that.
 - "Store full" looks calm, real problems catch the eye.
 - All signs together need one draw call.
 

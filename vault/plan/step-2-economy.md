@@ -236,6 +236,7 @@ It plays as a person would, so that we see pace and balance before anything can 
 **Do**
 - It plays several short sessions a day and is away in between. In a session it can do one thing every two seconds.
 - It looks at the bottleneck and takes the cheapest remedy: upgrade, build or claim land. It places sensibly: fields around farms, producers near storehouses with room, houses near marketplaces.
+- It does not take a purchase without gain as being stuck. The table counts these purchases.
 - Three more kinds of players: one who buys whatever is cheapest, one who also taps all the time, one who stays away for two weeks after the first day.
 - `npm run sim` prints a table per session: time, gold per minute, residents, buildings, claimed tiles, bottleneck, purchases, longest wait. It also saves the numbers in `reports/` (not in Git), from which the coordinator draws a chart.
 
@@ -256,6 +257,7 @@ It plays as a person would, so that we see pace and balance before anything can 
 | Longest wait for something useful to buy, first session | 30 seconds |
 | Purchases in every later session | at least 5 during the first 2 days |
 | Growth slows | from day 3 on, doubling the gold per minute takes more than 12 hours |
+| Purchases that change nothing | as few as possible: at the start, one level of what the game names as bottleneck shows no gain in every third case, because the next limit follows right behind it. Report the share and what would help |
 | Bottleneck | when it is *making* or *collecting*, neither takes more than 75% of that time |
 | Only tapping more | at most 1.5 times as much gold |
 | Two weeks away | at most 3 times the gold per minute once everything is spent |
