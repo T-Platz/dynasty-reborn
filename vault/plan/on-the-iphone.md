@@ -16,3 +16,6 @@ Our tests play the game with Chromium and with Safari's engine, but not on a pho
 
 **Speed**
 - With `?stats` in the address: pictures per second, close and far. The phone should not get warm.
+
+**Measures**
+- With `?stats` in the address, as a Safari tab: how high is the page? Our bench uses 681 points, the simulated iPhone 17 Pro shows 714.
