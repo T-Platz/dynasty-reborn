@@ -1,9 +1,10 @@
 // The island in 3D: one mesh for the tiles, one for the water and one for the placeholder trees and rocks.
 import * as THREE from "three";
-import { DIRECTIONS, hexKey, neighbors, toGround, type Hex } from "../grid/hex";
+import { hexKey, neighbors, type Hex } from "../grid/hex";
 import type { Island, Tile } from "../island/types";
 import { createPlaceholders } from "./placeholders";
-import { BEVEL, BEVEL_RADIUS, HILL_SLOPE, SEA_LEVEL, TILE_RADIUS, topOf } from "./sizes";
+import { tileShape, type Ground } from "./shape";
+import { BEVEL } from "./sizes";
 import { chance, matte, Triangles, type Point } from "./triangles";
 import { createWater } from "./water";
 
@@ -103,48 +104,9 @@ export function createIsland(island: Island): IslandView {
 
 /** The flat top, the beveled edge around it, and what goes down to lower neighbors and the sea. */
 function addTile(triangles: Triangles<Note>, island: Island, tile: Tile): void {
-  const middle = toGround(tile.hex, TILE_RADIUS);
-  const top = topOf(tile);
-  const hill = tile.height === 2;
-  // Edge `i` faces neighbor `i`, which lies at -60i degrees.
-  const edges = DIRECTIONS.map(step => {
-    const hex = { q: tile.hex.q + step.q, r: tile.hex.r + step.r };
-    const neighbor = island.tiles.get(hexKey(hex));
-    // Where a wall or slope ends: at the rim of the neighbor, or a little under the water.
-    const foot = neighbor === undefined ? SEA_LEVEL - 0.3 : topOf(neighbor) - BEVEL;
-    return { next: hexKey(hex), middle: toGround(hex, TILE_RADIUS), lower: topOf(neighbor) < top, foot };
-  });
+  const { middle, top, hill, edges, corners } = tileShape(island, tile);
   const around = (i: number) => edges[(i + 6) % 6]!;
   const point = ({ x, z }: Ground, y: number): Point => [x, y, z];
-
-  // Corner `k` lies between the edges `k` and `k + 1`, at -60k - 30 degrees. `inner` is where the flat top ends,
-  // `tip` is where the bevel or the slope of the corner ends.
-  const corners = edges.map((edge, k) => {
-    const other = around(k + 1);
-    const angle = ((-60 * k - 30) * Math.PI) / 180;
-    const at = (radius: number) => ({ x: middle.x + radius * Math.cos(angle), z: middle.z + radius * Math.sin(angle) });
-    const outer = at(TILE_RADIUS);
-    if (!hill || (!edge.lower && !other.lower)) {
-      return { outer, inner: point(at(BEVEL_RADIUS), top), tip: point(outer, top - BEVEL) };
-    }
-    // The top of a hill gives way to its slope here. The corner moves toward the hill tiles that share it,
-    // by the same rule for all of them, so that their tops and slopes meet without a gap.
-    const level = [edge, other].filter(e => !e.lower);
-    const high = [middle, ...level.map(e => e.middle)];
-    const toward = direction(outer, {
-      x: high.reduce((sum, p) => sum + p.x, 0) / high.length,
-      z: high.reduce((sum, p) => sum + p.z, 0) / high.length,
-    });
-    const end = { x: outer.x + toward.x * HILL_SLOPE, z: outer.z + toward.z * HILL_SLOPE };
-    const meeting = point(end, top);
-    if (level.length === 0) return { outer, inner: meeting, tip: meeting };
-    // Two hill tiles share this corner. The groove between them runs on, at full width, to the slope.
-    const own = direction(level[0]!.middle, middle);
-    const width = ((TILE_RADIUS - BEVEL_RADIUS) * Math.sqrt(3)) / 2;
-    const back = width / Math.sqrt(3);
-    const inner = { x: end.x + own.x * width - toward.x * back, z: end.z + own.z * width - toward.z * back };
-    return { outer, inner: point(inner, top), tip: point(end, top - BEVEL) };
-  });
 
   edges.forEach(({ next, lower, foot }, i) => {
     const [a, b] = [corners[i]!, corners[(i + 5) % 6]!];
@@ -186,15 +148,4 @@ function addTile(triangles: Triangles<Note>, island: Island, tile: Tile): void {
     const rest = [high, low, lipLow, tip];
     triangles.add([lipHigh, ...(one.foot > two.foot ? rest : rest.reverse())], { tile, part: "side" });
   });
-}
-
-interface Ground {
-  x: number;
-  z: number;
-}
-
-/** One unit of length from one place toward another. */
-function direction(from: Ground, to: Ground): Ground {
-  const length = Math.hypot(to.x - from.x, to.z - from.z);
-  return { x: (to.x - from.x) / length, z: (to.z - from.z) / length };
 }

@@ -32,6 +32,12 @@ describe("highlights", () => {
     expect(drawn("range")).toBe(0);
   });
 
+  it("are drawn one over the other, below everything else that is see-through", () => {
+    const { mesh } = setup();
+    const order = (["range", "fits", "claim", "problem", "chosen"] as const).map(layer => mesh(layer).renderOrder);
+    expect(order).toEqual([-5, -4, -3, -2, -1]);
+  });
+
   it("lie on top of their tiles and ignore what is not there", () => {
     const { show, mesh, drawn } = setup();
     const hill = [...island.tiles.values()].find(tile => tile.height === 2)!;

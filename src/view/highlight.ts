@@ -1,22 +1,21 @@
 // Marks painted onto the tiles, in five layers. Each is one mesh and so one draw call, and costs nothing while empty.
 // A layer is told apart by its pattern as much as by its color, and several may lie on the same tile:
 //
-//   range    slanted stripes
+//   range    a soft light wash with six dots at the corners
 //   fits     a lit patch with a plus: build here
 //   claim    a dashed frame with pegs, as one stakes out land
 //   problem  a zigzag frame
 //   chosen   a broad solid frame around all the others
 import * as THREE from "three";
-import { hexKey, toGround, type Hex } from "../grid/hex";
+import { hexKey, type Hex } from "../grid/hex";
 import type { Island, Tile } from "../island/types";
-import { tileShape } from "./pick";
-import { TILE_RADIUS, topOf } from "./sizes";
+import { tileShape } from "./shape";
 
 export type Layer = "fits" | "chosen" | "range" | "claim" | "problem";
 
 /** From the bottom up. `rim` surrounds every stroke, so that it stands out on light and on dark ground. */
 const LOOKS: { layer: Layer; color: string; rim: string }[] = [
-  { layer: "range", color: "#d6efff", rim: "#1d5687" },
+  { layer: "range", color: "#3a9ae0", rim: "#f4fbff" },
   { layer: "fits", color: "#fbffd6", rim: "#2f5210" },
   { layer: "claim", color: "#ffc93c", rim: "#4a2a10" },
   { layer: "problem", color: "#e8371f", rim: "#fff3d6" },
@@ -62,12 +61,12 @@ const FRAGMENT = `
 
     float away;
     float fill = 0.0;
-    float strength = 1.0;
+    vec3 wash = color;
   #if PATTERN == 0
-    float stripe = abs(fract((at.x + at.y) * 1.6) - 0.5) / 2.26;
-    away = max(stripe - 0.05, (d - 0.95) * 0.866);
-    fill = 0.14 * inside((d - 0.95) * 0.866, pixel);
-    strength = 0.65;
+    // A dot toward every corner, inside the frame of "chosen", and a light wash over the whole top.
+    away = length(vec2((d - 0.62) * 0.866, t - 0.31)) - 0.08;
+    fill = 0.34 * inside((d - 0.95) * 0.866, pixel);
+    wash = rim;
   #elif PATTERN == 1
     away = min(max(abs(at.x) - 0.3, abs(at.y) - 0.08), max(abs(at.y) - 0.3, abs(at.x) - 0.08));
     fill = 0.4 * inside((d - 0.76) * 0.866, pixel);
@@ -79,8 +78,8 @@ const FRAGMENT = `
   #elif PATTERN == 3
     // Four teeth on every side.
     float teeth = abs(fract(t / max(d, 0.01) * 4.0) * 2.0 - 1.0);
-    away = frame(d, 0.72 + 0.13 * teeth, 0.065) * 0.7;
-    fill = 0.14 * inside((d - 0.8) * 0.866, pixel);
+    away = frame(d, 0.64 + 0.13 * teeth, 0.065) * 0.7;
+    fill = 0.14 * inside((d - 0.72) * 0.866, pixel);
   #else
     away = frame(d, 0.9, 0.06) * 0.866;
     fill = 0.2 * inside((d - 0.9) * 0.866, pixel);
@@ -88,14 +87,14 @@ const FRAGMENT = `
 
     float stroke = inside(away, pixel);
     float edge = inside(away - 0.045, pixel);
-    float alpha = max(edge * strength, fill);
+    float alpha = max(edge, fill);
     if (alpha < 0.01) discard;
-    gl_FragColor = vec4(mix(mix(color, rim, edge), color, stroke), alpha);
+    gl_FragColor = vec4(mix(mix(wash, rim, edge), color, stroke), alpha);
     #include <colorspace_fragment>
   }
 `;
 
-/** The corners of the regular hexagon, corner `k` at -60k - 30 degrees, as in `tileShape`. */
+/** The corners of the regular hexagon, corner `k` at -60k - 30 degrees, as in shape.ts. */
 const HEXAGON = Array.from({ length: 6 }, (_, k) => {
   const angle = ((-60 * k - 30) * Math.PI) / 180;
   return [Math.cos(angle), Math.sin(angle)] as const;
@@ -105,12 +104,10 @@ const FAN = Array.from({ length: 6 }, (_, i) => [-1, (i + 5) % 6, i]).flat();
 
 /** The flat top of one tile, a little lifted. */
 function fan(island: Island, tile: Tile): Float32Array {
-  const { rim } = tileShape(island, tile);
-  const { x, z } = toGround(tile.hex, TILE_RADIUS);
-  const middle = [x, topOf(tile), z] as const;
+  const { middle, top, corners } = tileShape(island, tile);
   return new Float32Array(FAN.flatMap(k => {
-    const [px, py, pz] = k < 0 ? middle : rim[k]!;
-    return [px, py + LIFT, pz];
+    const [x, y, z] = k < 0 ? [middle.x, top, middle.z] as const : corners[k]!.inner;
+    return [x, y + LIFT, z];
   }));
 }
 
@@ -148,7 +145,8 @@ export function createHighlights(island: Island): Highlights {
     });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = layer;
-    mesh.renderOrder = order + 1;
+    // Below 0, so that whatever else is see-through, such as the ghost of a building, is drawn over the marks.
+    mesh.renderOrder = order - LOOKS.length;
     // The bounds would have to be computed anew with every change.
     mesh.frustumCulled = false;
     mesh.visible = false;

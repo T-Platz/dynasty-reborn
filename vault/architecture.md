@@ -114,7 +114,11 @@ interface View {
   moveTo(hex: Hex): void;
   stats(): { calls: number; triangles: number };
 }
-interface Mode { tap(hex: Hex | null): void; hold?(hex: Hex, seconds: number): void; leave(): void }
+interface Mode {
+  tap(hex: Hex | null): void;
+  hold?(hex: Hex, seconds: number, stage: "start" | "on" | "end" | "lost"): void;   // "lost": choose nothing
+  leave(): void;
+}
 
 // view: what stands on a tile, one file per building type in view/looks
 interface Look {

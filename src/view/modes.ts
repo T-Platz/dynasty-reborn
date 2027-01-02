@@ -17,21 +17,26 @@
  *
  * `done` leads back to the first mode, the one for looking around, as does `modes.stop()` from outside. Both only
  * end what is still running: a `done` that is called late, for example by a button that is gone, changes nothing.
- * Starting a mode while another is active ends that one first.
+ * Starting a mode while another is active ends that one first. If ending or making a mode throws, the first mode
+ * takes over, so that taps never go nowhere, and the error goes on to the caller.
  *
  * A tap also comes as the first half of "tap, touch again and drag", so on the map alone it must never cost anything.
  */
 import type { Hex } from "../grid/hex";
 import type { Gesture } from "./gestures";
 
+export type HoldStage = Extract<Gesture, { kind: "hold" }>["stage"];
+
 export interface Mode {
   /** `null`: the tap was on the sea. */
   tap(hex: Hex | null): void;
   /**
-   * A finger rests on a tile. Comes again and again while it stays, and once more when it leaves, with the seconds
-   * so far: 0 the first time. A mode gets only holds that began while it was active.
+   * A finger rests on a tile: "start", then "on" again and again while it stays, then "end" when it leaves, each
+   * with the seconds so far. Or "lost" instead of "end": the system took the finger away, so end what the hold does
+   * and choose nothing. A mode gets only holds that began while it was active, and may miss the end of one if it
+   * is left before.
    */
-  hold?(hex: Hex, seconds: number): void;
+  hold?(hex: Hex, seconds: number, stage: HoldStage): void;
   /** The mode ends. Takes away what it showed. */
   leave(): void;
 }
@@ -46,6 +51,15 @@ export function createModes(first: MakeMode, tileAt: (x: number, y: number) => H
   let held: { hex: Hex; turn: number } | null = null;
 
   function start(make: MakeMode): void {
+    try {
+      change(make);
+    } catch (error) {
+      if (mode === null) change(first);
+      throw error;
+    }
+  }
+
+  function change(make: MakeMode): void {
     const mine = ++turn;
     const old = mode;
     mode = null;
@@ -75,8 +89,7 @@ export function createModes(first: MakeMode, tileAt: (x: number, y: number) => H
           const hex = tileAt(gesture.at.x, gesture.at.y);
           held = hex && { hex, turn };
         }
-        // "lost": the system took the finger away, so nothing is chosen.
-        if (gesture.stage !== "lost" && held?.turn === turn) mode?.hold?.(held.hex, gesture.seconds);
+        if (held?.turn === turn) mode?.hold?.(held.hex, gesture.seconds, gesture.stage);
         if (gesture.stage === "end" || gesture.stage === "lost") held = null;
       }
     },

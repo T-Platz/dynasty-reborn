@@ -106,10 +106,12 @@ const lookMode: MakeMode = () => {
       highlights.show("range", []);
       say(hex ? describe(hex) : "The sea");
     },
-    hold(hex, seconds) {
-      highlights.show("chosen", [hex]);
-      highlights.show("range", onIsland(tilesWithin(hex, 1 + Math.floor(seconds))));
-      say(`${describe(hex)}\nHeld for ${seconds.toFixed(1)} s`);
+    // The range grows while the finger stays, and goes when it leaves.
+    hold(hex, seconds, stage) {
+      const held = stage === "start" || stage === "on";
+      highlights.show("chosen", stage === "lost" ? [] : [hex]);
+      highlights.show("range", held ? onIsland(tilesWithin(hex, 1 + Math.floor(seconds))) : []);
+      say(stage === "lost" ? "Tap a tile" : `${describe(hex)}\nHeld for ${seconds.toFixed(1)} s`);
     },
     leave() {
       for (const layer of LAYERS) highlights.show(layer, []);
@@ -220,6 +222,8 @@ Object.assign(window, {
   demo: {
     camera, picker, island,
     get taps() { return taps; },
+    get own() { return run.land.map(hexKey); },
+    get free() { return claimableTiles(island, run).map(hexKey); },
     get tapped() { return lastTap && hexKey(lastTap); },
     get drawn() { return drawn; },
     stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
