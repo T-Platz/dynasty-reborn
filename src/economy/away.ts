@@ -24,7 +24,7 @@ const STANDS_STILL = 1e-3;
  * A stock below this share of its limit counts as empty. While goods come in and are used up at once it is never exactly 0:
  * it holds what the storehouses brought in the last second, and that is about a fifth of this share.
  */
-const STORE_EMPTY_BELOW = 0.01;
+export const STORE_EMPTY_BELOW = 0.01;
 
 /** A stock, a yard or a speed-up. */
 interface Amount {
@@ -77,8 +77,9 @@ export function advance(run: Run, forever: Forever, seconds: number): AwayReport
     left -= MINUTE;
     if (last) {
       const error = ERROR * 2 ** (played / DOUBLES_AFTER);
-      const pace = withoutSpecks(away, last, now, error * STANDS_STILL);
-      // One minute of distance to the turning point: rounding must not carry anything beyond it, above all not below zero.
+      const pace = withoutSpecks(away, now, error * STANDS_STILL);
+      // Stops a minute early. Exactly at the turning point, rounding could leave a speck below zero, and such a save is refused.
+      // No town was seen where this happens, but the division and the multiplication allow it.
       const minutes = Math.floor(Math.min(left / MINUTE, untilTurn(away, pace) - 1, untilOff(away, last, pace, error)));
       if (minutes > 0) {
         jump(away, pace, minutes);
@@ -147,12 +148,11 @@ function jump(away: Away, pace: Change, minutes: number): void {
   note(report, pace, minutes);
 }
 
-/** What a change is compared with: the limit, or more if a stock or yard is above it. For a speed-up it is one second. */
-const scale = ({ limit, get }: Amount) => (limit < Infinity && Math.max(limit, get())) || 1;
+/** What a change is compared with: the limit. For a speed-up, and for a stock without any storehouse, it is 1. */
+const scale = ({ limit }: Amount) => (limit < Infinity && limit) || 1;
 
-function withoutSpecks({ amounts }: Away, last: Change, now: Change, speck: number): Change {
-  const still = (change: number, i: number) => Math.abs(change) <= speck * scale(amounts[i]!);
-  return { ...now, amounts: now.amounts.map((change, i) => (still(change, i) && still(last.amounts[i]!, i) ? 0 : change)) };
+function withoutSpecks({ amounts }: Away, change: Change, speck: number): Change {
+  return { ...change, amounts: change.amounts.map((d, i) => (Math.abs(d) <= speck * scale(amounts[i]!) ? 0 : d)) };
 }
 
 /** Minutes until something happens that changes the pace at once. */
@@ -190,6 +190,7 @@ function untilOff({ amounts }: Away, last: Change, pace: Change, error: number):
     // After change / bend minutes, something that slows down has come to rest.
     soonest = Math.min(soonest, Math.abs(change) / bend, Math.sqrt((2 * error * scale(amount)) / bend));
   });
+  // Rarely the tightest bound, but without it single, very uneven towns were off by almost 1% in gold after 8 hours.
   const bend = Math.abs(pace.gold - last.gold);
   return bend > 0 ? Math.min(soonest, (2 * error * pace.gold) / bend) : soonest;
 }

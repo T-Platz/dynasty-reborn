@@ -177,9 +177,9 @@ Playing every second of a long absence would take too long, so `advance` jumps:
 **Fractions of a second** stay in `run.seconds` and count as soon as they have become a whole second. So many short absences lose nothing.
 
 **Measured:**
-- 8 hours in 681 random towns, a quarter of them with levels up to 1,500: gold is off by less than 0.01%, each stock by less than 0.1% of its limit.
-- A year takes at most 0.7 seconds in 600 such towns with 20 to 200 buildings, and 0.3 seconds in 300 towns with levels up to 20. Half of them need less than 0.05 seconds. A phone is 2 to 3 times slower.
-- Known weakness: if a slow drift turns the whole town around after many days, the moment is not met exactly. The worst town found, with 139 buildings and levels up to 1,500, was 18% off in gold after 10 days. Seven other difficult towns stayed below 0.001% in gold and 0.2% in stocks.
+- 8 hours in 681 random towns, a quarter of them with levels up to 1,500: gold is off by less than 0.01%, each stock by less than 0.1% of its limit. Single very uneven towns in larger searches were slightly above that, the worst 0.12%.
+- A year takes at most 0.7 seconds in 600 such towns with 20 to 200 buildings, and 0.3 seconds in 300 towns with levels up to 20. Half of them need less than 0.05 seconds. A phone is probably 2 to 3 times slower. That is an estimate, not measured.
+- Known weakness: if a slow drift turns the whole town around after many days, the moment is not met exactly. The worst town found, with 139 buildings and levels up to 1,500, was 18% off in gold after 10 days (seed 1275 of a throwaway generator that is not in the repository). One that can be made again: `randomTown(50047, 1, 90)` in `away.test.ts`, a stock 2.4% off after 14 days. Seven other difficult towns stayed below 0.001% in gold and 0.2% in stocks.
 
 Traps that showed up:
 - Yards must take part in the jump.

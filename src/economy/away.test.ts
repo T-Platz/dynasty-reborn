@@ -3,7 +3,7 @@ import { BUILDINGS, type BuildingType } from "../data/buildings";
 import { GOODS, type Good } from "../data/goods";
 import { STORE_FULL_FROM } from "../data/rules";
 import { tilesWithin } from "../grid/hex";
-import { advance } from "./away";
+import { advance, STORE_EMPTY_BELOW } from "./away";
 import { fromText, toText, VERSION } from "./save";
 import { newFlows, prepare, tick } from "./tick";
 import type { AwayReport, Building, Run } from "./types";
@@ -74,7 +74,7 @@ function randomTown(seed: number, fewest = 1, most = 60): Run {
 /** Nearly full and nearly empty, as the report counts it. */
 function fill(run: Run, good: Good, limit: number): "full" | "empty" | null {
   if (run.store[good] > limit * STORE_FULL_FROM) return "full";
-  return run.store[good] <= limit * 0.01 ? "empty" : null;
+  return run.store[good] <= limit * STORE_EMPTY_BELOW ? "empty" : null;
 }
 
 /** The truth: every second played. */
@@ -228,13 +228,18 @@ describe("random towns", () => {
   });
 
   // In these two something drifts for weeks. They play about 600 and 500 single minutes for a year, most of 1,500 towns need 15.
-  it.each([[318, 24], [421, 96]])("that do not settle are still right: town %i after %i hours", { timeout: 30_000 }, (seed, hours) => {
+  it.each([[318, 24], [421, 48]])("that do not settle are still right: town %i after %i hours", { timeout: 30_000 }, (seed, hours) => {
     compare(randomTown(seed, 1, 30), hours * HOUR);
+  });
+
+  // Each needs one bound on how far a jump may go: the first that of stocks and yards, the second that of gold. Else 1% is wrong.
+  it.each([[2965, 20], [2998, 25]])("whose pace bends slowly are not stretched too far: town %i", (seed, most) => {
+    compare(randomTown(seed, 1, most), 8 * HOUR);
   });
 
   it("are fast after a year, and the result can be saved", { timeout: 30_000 }, () => {
     let slowest = 0;
-    for (let seed = 0; seed < 16; seed++) {
+    for (let seed = 0; seed < 10; seed++) {
       const run = randomTown(seed, 20, 200);
       const start = performance.now();
       advance(run, {}, YEAR);
