@@ -13,6 +13,8 @@
 
 **Land uses the same tiles.** The player claims, builds and upgrades on the same hexes.
 
+**Claiming and moving.** Only a plain or hill without trees or rocks that touches the claimed land can be claimed. A moved building follows the same rules at its new place. Fields stay when their farm moves away; they just have no farm.
+
 **The space around a building is part of the design.** A building does not fill its hex. The rest becomes garden, fence, trees or a pile of wood.
 
 **Homes get denser.** A house tile shows a small cluster of houses that fills up as its population grows.
