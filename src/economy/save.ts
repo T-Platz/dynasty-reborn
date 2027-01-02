@@ -17,23 +17,46 @@ export const LIFTS: (((old: Data) => Data) | null)[] = [null];
 export const VERSION = LIFTS.length;
 
 const PREFIX = "DR";
+const SAVE = new RegExp(`${PREFIX}[0-9A-Za-z]*`, "g");
 const DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 const CHECK_LENGTH = 6;
 
-export function toText(save: Save): string {
-  const run = {
-    ...save.run,
-    land: save.run.land.flatMap(({ q, r }) => [q, r]),
-    buildings: save.run.buildings.map(b => [b.id, b.type, b.hex.q, b.hex.r, b.level, b.yard, b.boost]),
-  };
-  const body = encode(JSON.stringify({ ...save, run }));
+/** Every field is written by name, so that nothing else gets into a save. */
+export function toText({ version, savedAt, run, settings }: Save): string {
+  const { world, seed, seconds, gold, store, land, buildings, nextId } = run;
+  const { sound, lessMotion } = settings;
+  return seal({
+    version,
+    savedAt,
+    run: {
+      world,
+      seed,
+      seconds,
+      gold,
+      store: Object.fromEntries(GOODS.map(good => [good, store[good]])),
+      land: land.flatMap(({ q, r }) => [q, r]),
+      buildings: buildings.map(b => [b.id, b.type, b.hex.q, b.hex.r, b.level, b.yard, b.boost]),
+      nextId,
+    },
+    forever: {},
+    settings: { sound, lessMotion },
+  });
+}
+
+/** Puts any content into the form of a save, without looking at it. */
+export function seal(content: unknown): string {
+  // `encode` takes 7 bits per character. JSON can write all others as escapes.
+  const json = JSON.stringify(content).replace(/[\u0080-\uffff]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+  const body = encode(json);
   return PREFIX + body + checkNumber(body);
 }
 
 export function fromText(text: string): { save: Save } | { why: Why } {
-  // Apps add spaces and line breaks, some of them of no width.
-  const line = text.replace(/[\s\u200b]/g, "");
-  if (!line.startsWith(PREFIX)) return { why: "notASave" };
+  // Pasted texts gain spaces, line breaks, ">" marks and invisible characters, and words or quotes around the save.
+  // The longest run of letters and digits that starts with the prefix is taken. The check number protects it.
+  const runs = text.replace(/[\s\p{Cf}>]/gu, "").match(SAVE);
+  if (!runs) return { why: "notASave" };
+  const line = runs.reduce((longest, run) => (run.length > longest.length ? run : longest));
   const body = line.slice(PREFIX.length, -CHECK_LENGTH);
   if (line.slice(PREFIX.length + body.length) !== checkNumber(body)) return { why: "damaged" };
   try {

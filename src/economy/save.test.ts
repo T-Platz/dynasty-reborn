@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BUILDINGS, type BuildingType } from "../data/buildings";
 import { tilesWithin } from "../grid/hex";
-import { fromText, LIFTS, toText, VERSION } from "./save";
+import { fromText, LIFTS, seal, toText, VERSION } from "./save";
 import type { Building, Save } from "./types";
 
 const TYPES = Object.keys(BUILDINGS) as BuildingType[];
@@ -73,12 +73,65 @@ function town(): Save {
 
 const read = (save: unknown) => fromText(toText(save as Save));
 
+/** Like `toText`, but keeps fields that do not belong into a save and leaves out missing ones. */
+function forge(save: any): string {
+  const { land, buildings } = save.run;
+  return seal({
+    ...save,
+    run: {
+      ...save.run,
+      land: land.flatMap(({ q, r }: any) => [q, r]),
+      buildings: buildings.map((b: any) => [b.id, b.type, b.hex.q, b.hex.r, b.level, b.yard, b.boost]),
+    },
+  });
+}
+
 /** The town after a change that TypeScript would not allow. */
 function spoiled(change: (save: any) => void) {
   const save = town();
   change(save);
-  return read(save);
+  return fromText(forge(save));
 }
+
+/**
+ * A save of version 1 as a player may have kept it. It is never written anew: when the format changes,
+ * add a lift, keep this text, and add a second one in the new format.
+ */
+const KEPT_VERSION_1 =
+  "DRa7RfTmXwBKRWH6fEDTSh17ztY4DDj6EArQu0EArQu0EAHJBdWJDIEkZ7hdrwA5vuBWTpHQqaAE64tIA5x7I1ESRdXZTGMo43A5" +
+  "xOJ2EArIXkACPAxwA5wuKxFMEbhfGVbvoiWmmU5Ca7Rjq1SgettcEAZySiACGAibXTsZH2ABhNh3TNXyWxF35CcWAD6DBcA5znHY" +
+  "EAIIlsD0Ke1JD0BqSHCzln2OCzln2PD0BqaSEkcgY9CyGP7JVsIcn1Xm2uoFESRd6fXeUrzcD0BqaYD0cNwKGDkGkPD6IdHuU80N" +
+  "YCA3xiE4D0Ke7QEHF9iGCyH9bQVirdSGDIUyXkEAa2exF3n1SVF3n1SVF3n1E3EHF9iHCyGOS3Tr8a4qEAI1t6Em2btOESSdADRL" +
+  "pwlAAE77A2TphwaRTfhL3BD0BqgeEAIG8iQn9dsmWnDsfqCzln2PD0uBYeD0FDHXGnmFw9XeHuqWVrroCgD0BqaSESSYpkRSjsRK" +
+  "Trz3TAA5wuI1CyGfy6TrgRkoHHFxa6XvcTiDWT4KDKa7RT1hWSYN5aSfc62uAD6UPDMoi0f1WJDI1aGiXmv2rEta9";
+
+const KEPT_TOWN: Save = {
+  version: VERSION,
+  savedAt: 1_800_000_000_000,
+  run: {
+    world: "green",
+    seed: 4711,
+    seconds: 86_400.5,
+    gold: 12_345.678,
+    store: { wheat: 40.25, flour: 7, bread: 133.5 },
+    land: [
+      { q: 0, r: 0 }, { q: 1, r: 0 }, { q: 1, r: -1 }, { q: 0, r: -1 },
+      { q: -1, r: 0 }, { q: -1, r: 1 }, { q: 0, r: 1 }, { q: 2, r: -1 },
+    ],
+    buildings: [
+      { id: 1, type: "farm", hex: { q: 0, r: 0 }, level: 12, yard: 3.5, boost: 7.25 },
+      { id: 2, type: "field", hex: { q: 1, r: 0 }, level: 1, yard: 0, boost: 0 },
+      { id: 4, type: "mill", hex: { q: 1, r: -1 }, level: 3, yard: 1 / 3, boost: 30 },
+      { id: 5, type: "bakery", hex: { q: 0, r: -1 }, level: 26, yard: 0.1, boost: 1.5 },
+      { id: 7, type: "storehouse", hex: { q: -1, r: 0 }, level: 4, yard: 0, boost: 0 },
+      { id: 8, type: "house", hex: { q: -1, r: 1 }, level: 51, yard: 0, boost: 0 },
+      { id: 9, type: "marketplace", hex: { q: 0, r: 1 }, level: 1, yard: 0, boost: 0 },
+    ],
+    nextId: 10,
+  },
+  forever: {},
+  settings: { sound: false, lessMotion: true },
+};
 
 describe("save", () => {
   it("brings 200 random runs back exactly as they were", () => {
@@ -93,6 +146,25 @@ describe("save", () => {
     expect(toText(town())).toMatch(/^DR[0-9A-Za-z]+$/);
   });
 
+  it("still reads a save that was written long ago", () => {
+    expect(fromText(KEPT_VERSION_1)).toEqual({ save: KEPT_TOWN });
+  });
+
+  it("keeps text beyond ASCII", () => {
+    const save = town();
+    save.run.world = "caf\u00e9 gr\u00fcn \u5cf6 \u{1f3dd} \u007f \ud800";
+    expect(toText(save)).toMatch(/^DR[0-9A-Za-z]+$/);
+    expect(read(save)).toEqual({ save });
+  });
+
+  it("writes nothing that does not belong into a save", () => {
+    const save: any = town();
+    for (const part of [save, save.run, save.run.store, save.settings, save.forever, save.run.land[0], save.run.buildings[0]]) {
+      part.extra = 1;
+    }
+    expect(read(save)).toEqual({ save: town() });
+  });
+
   it("survives spaces and line breaks that an app adds", () => {
     const save = town();
     const text = toText(save);
@@ -101,8 +173,21 @@ describe("save", () => {
     expect(fromText(text.split("").join(" "))).toEqual({ save });
   });
 
+  it.each<[string, (text: string) => string]>([
+    ["quotes", t => `"${t}"`],
+    ["curly quotes", t => `\u201c${t}\u201d`],
+    ["code marks", t => "`" + t + "`"],
+    ["words before it", t => `My save: ${t}`],
+    ["the name of the game before it", t => `My DR save: ${t}`],
+    ["a dot and words after it", t => `${t}. Have fun!`],
+    ["marks of a quoted mail", t => t.replace(/.{20}/g, "> $&\n")],
+    ["invisible characters", t => t.replace(/.{3}/g, "$&\u200c\u200d\u200e\u200f\u2060\u2068\u2069\u00ad\ufeff")],
+  ])("reads a save that was pasted with %s", (_, paste) => {
+    expect(fromText(paste(toText(town())))).toEqual({ save: town() });
+  });
+
   it("does not take other text for a save", () => {
-    for (const text of ["", "   ", "hello", '{"version":1}', "D", `x${toText(town())}`, toText(town()).toLowerCase()]) {
+    for (const text of ["", "   ", "hello", '{"version":1}', "D", "D.R", toText(town()).toLowerCase()]) {
       expect(fromText(text), text).toEqual({ why: "notASave" });
     }
   });
@@ -115,14 +200,15 @@ describe("save", () => {
     for (let start = 1; start < text.length; start += 1) expect(fromText(text.slice(start))).toHaveProperty("why");
   });
 
-  it("never accepts 1,000 damaged texts and never throws", () => {
+  it("never takes 1,000 damaged texts for something else and never throws", () => {
     const random = chance(2);
     const below = (end: number) => Math.floor(random() * end);
     const signs = "0123456789ABCXYZabcxyz-_.,:\"'{}[]ü€";
     const sign = () => signs[below(signs.length)]!;
     let tried = 0;
     while (tried < 1000) {
-      const text = toText(randomSave(random));
+      const save = randomSave(random);
+      const text = toText(save);
       const at = below(text.length);
       const other = below(text.length);
       const damaged = [
@@ -135,7 +221,10 @@ describe("save", () => {
       ][tried % 6]!();
       if (damaged === text) continue;
       tried += 1;
-      expect(fromText(damaged), damaged).toHaveProperty("why");
+      // A mark added at an end, for example, leaves the save itself whole. Then it must come back unchanged.
+      const result = fromText(damaged);
+      if ("save" in result) expect(result, damaged).toEqual({ save });
+      else expect(result, damaged).toHaveProperty("why");
     }
   });
 
@@ -217,8 +306,8 @@ describe("save", () => {
       return { ...data, run: { ...run, gold: coins }, settings };
     };
     try {
-      expect(read(old)).toEqual({ save: town() });
-      expect(read({ ...old, run: { ...old.run, coins: -1 } })).toEqual({ why: "badData" });
+      expect(fromText(forge(old))).toEqual({ save: town() });
+      expect(fromText(forge({ ...old, run: { ...old.run, coins: -1 } }))).toEqual({ why: "badData" });
     } finally {
       LIFTS[0] = null;
     }
