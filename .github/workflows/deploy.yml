@@ -25,10 +25,42 @@ jobs:
         with:
           path: dist
 
+  # iPhones use Safari's engine, WebKit, which we cannot install where we develop. What the checks and pictures can
+  # and cannot show with it: see the top of scripts/phone.mjs.
+  phone:
+    # Playwright's WebKit is built for single Ubuntu versions, so the system does not move on by itself.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PHONE_BROWSER: webkit
+      PLAYWRIGHT_VERSION: 1.63.0   # the version we develop with, not a package of the project
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # WebKit is not cached: restoring takes about as long as downloading, and its system packages stay outside.
+      - run: npm install --global "playwright@$PLAYWRIGHT_VERSION"
+      - run: playwright --version && playwright install --with-deps webkit
+      - id: check
+        run: npm run check
+      # Also after a failed check: the pictures help to find the mistake.
+      - if: success() || steps.check.outcome == 'failure'
+        run: npm run shot
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: screenshots/
+          retention-days: 7
+
   # Every branch is tested, only main goes online.
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, phone]
     runs-on: ubuntu-latest
     permissions:
       pages: write

@@ -22,7 +22,20 @@
 // timer: what still runs 5 s after the last check, a forgotten `await` or a timer not cleared, fails the run.
 // `npm run check -- name` runs only the checks with `name` in their file name.
 //
-// PHONE_BROWSER picks the engine. Only chromium works so far: safe areas and fingers use its DevTools protocol.
+// PHONE_BROWSER picks the engine: chromium (default), or webkit, Safari's engine, which only GitHub has (the job `phone`
+// in .github/workflows/deploy.yml). The first browser of a run says which one it is.
+//
+// WebKit differs from Chromium in two things, because Playwright has nothing for them there:
+//   Safe areas: env(safe-area-inset-*) is 0, in app mode too. Only Chromium shows whether the notch and home bar are kept free.
+//   Fingers: there is no real touch input. The page gets pointer events from a script instead, with pointer capture as a
+//   browser has it, and a click after a finger that stayed on its spot. So a check can prove that the game answers these
+//   events, but not that an iPhone would send them:
+//     - touch-action, scrolling and pointercancel do nothing: a drag cannot scroll a list
+//     - no touch, mouse, pointerover, -out, -enter or -leave events, no focus, :active or :hover
+//     - events are not trusted (isTrusted false), and their timeStamp is when the page got them
+//   PHONE_TOUCH=events does the same in Chromium, to try a check here.
+//
+// Neither way knows what an iPhone does after a long press: here it still clicks.
 import { execSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -36,6 +49,7 @@ export const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const ENGINE = process.env.PHONE_BROWSER || "chromium";
 const LIVE = "https://t-platz.github.io/dynasty-reborn/";
 const FOLDER = "/dynasty-reborn/";
+const SLOP = 15;   // points: a finger that moves further than this does not click, as with Chromium's real touches
 const MODES = { app: { height: 874, top: 62, bottom: 34 }, safari: { height: 681, top: 0, bottom: 0 } };
 const TYPES = {
   ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
@@ -112,6 +126,97 @@ const devServer = shared(async () => {
   return { url: web.url, close: async () => { await vite.close(); await web.close(); } };
 });
 
+// The two ways to be a finger. Both get what Chromium's DevTools protocol calls "touchStart", "touchMove" and "touchEnd",
+// with the points of the fingers that are down: none at the end, which lifts all of them.
+
+// Chromium: real touches.
+const realTouch = cdp => (type, points) =>
+  cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(({ x, y }, id) => ({ x, y, id })) });
+
+// WebKit: pointer events.
+const eventTouch = page => (type, points) => page.evaluate(sendPointerEvents, { type, points, slop: SLOP });
+
+// Runs in the page, so it cannot use anything outside itself.
+function sendPointerEvents({ type, points, slop }) {
+  let bench = window.benchTouch;
+  if (!bench) {
+    bench = window.benchTouch = { nextId: 100, fingers: [] };
+    // The browser does not know these pointers and would throw when asked to capture one. So the bench answers.
+    const methods = Element.prototype;
+    const { setPointerCapture, releasePointerCapture, hasPointerCapture } = methods;
+    const find = id => bench.fingers.find(finger => finger.id === id);
+    methods.setPointerCapture = function (id) {
+      const finger = find(id);
+      if (finger) finger.capture = this;
+      else setPointerCapture.call(this, id);
+    };
+    methods.releasePointerCapture = function (id) {
+      const finger = find(id);
+      if (!finger) releasePointerCapture.call(this, id);
+      else if (finger.capture === this) finger.capture = null;
+    };
+    methods.hasPointerCapture = function (id) {
+      const finger = find(id);
+      return finger ? finger.capture === this : hasPointerCapture.call(this, id);
+    };
+  }
+
+  const under = ({ x, y }) => document.elementFromPoint(x, y) ?? document.documentElement;
+  function send(target, name, finger, more) {
+    const { id: pointerId, isPrimary, x, y } = finger;
+    target.dispatchEvent(new PointerEvent(name, {
+      bubbles: true, cancelable: true, composed: true, view: window, pointerType: "touch", pointerId, isPrimary,
+      clientX: x, clientY: y, screenX: x, screenY: y, width: 2, height: 2, ...more,
+    }));
+  }
+  // As in a browser, a change of capture is told just before the next event of the finger.
+  function tellCapture(finger) {
+    if (finger.capture && !finger.capture.isConnected) finger.capture = null;
+    if (finger.capture === finger.told) return;
+    if (finger.told) send(finger.told.isConnected ? finger.told : document, "lostpointercapture", finger);
+    finger.told = finger.capture;
+    if (finger.told) send(finger.told, "gotpointercapture", finger);
+  }
+
+  if (type === "touchStart") {
+    for (const { x, y } of points) {
+      const alone = !bench.fingers.length, target = under({ x, y });
+      for (const other of bench.fingers) other.tap = false;
+      // A touch belongs to the element it started on until it ends.
+      const finger = { id: bench.nextId++, isPrimary: alone, x, y, start: { x, y }, tap: alone, capture: target, told: null };
+      bench.fingers.push(finger);
+      send(target, "pointerdown", finger, { button: 0, buttons: 1, pressure: 1 });
+    }
+  } else if (type === "touchMove") {
+    points.forEach(({ x, y }, index) => {
+      const finger = bench.fingers[index];   // gone if the page has loaded anew
+      if (!finger || (x === finger.x && y === finger.y)) return;
+      // Movement in whole points of the position, as Chromium counts it. A slow finger would otherwise never move.
+      const movementX = Math.trunc(x) - Math.trunc(finger.x), movementY = Math.trunc(y) - Math.trunc(finger.y);
+      Object.assign(finger, { x, y });
+      if (Math.hypot(x - finger.start.x, y - finger.start.y) > slop) finger.tap = false;
+      tellCapture(finger);
+      send(finger.capture ?? under(finger), "pointermove", finger, { button: -1, buttons: 1, pressure: 1, movementX, movementY });
+    });
+  } else {
+    while (bench.fingers.length) {
+      const finger = bench.fingers[0];
+      tellCapture(finger);
+      send(finger.capture ?? under(finger), "pointerup", finger, { button: 0 });
+      finger.capture = null;
+      tellCapture(finger);
+      bench.fingers.shift();
+      if (!finger.tap) continue;
+      // The click goes to what is under the start point now, after the page has answered the lift.
+      Object.assign(finger, finger.start);
+      const target = under(finger);
+      if (!target.closest(":disabled")) send(target, "click", finger, { button: 0, detail: 1, isPrimary: false });
+    }
+  }
+}
+
+let browserNamed = false;
+
 export async function openPhone({ mode = "app", path = "", live = false } = {}) {
   const size = MODES[mode];
   if (!size) throw new Error(`There is no mode "${mode}"`);
@@ -120,6 +225,9 @@ export async function openPhone({ mode = "app", path = "", live = false } = {}) 
   const url = new URL(path, server.url);
   // A browser for each phone, on purpose. One for all was slower, on 4 cores 27 s instead of 14 s for 15 checks of the game.
   const browser = await loadPlaywright()[ENGINE].launch();
+  const byEvents = ENGINE !== "chromium" || process.env.PHONE_TOUCH === "events";
+  if (!browserNamed) console.log(`Browser: ${ENGINE} ${browser.version()}, ${byEvents ? "pointer events as touch" : "real touch"}`);
+  browserNamed = true;
   const viewport = { width: 402, height: size.height };
   const context = await browser.newContext({ viewport, screen: viewport, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
 
@@ -130,9 +238,10 @@ export async function openPhone({ mode = "app", path = "", live = false } = {}) 
   context.on("request", request => noteForeign(request.url()));
   context.on("response", answer => answer.status() >= 400 && note(answer.url(), `${answer.status()} ${answer.url()}`));
   context.on("requestfailed", request => {
-    // ERR_ABORTED: the page gave the request up itself, for example with an AbortController or by reloading.
+    // The page gave the request up itself, for example with an AbortController or by reloading. Chromium calls this
+    // ERR_ABORTED, WebKit says "cancelled" in one sentence or another.
     const why = request.failure()?.errorText;
-    if (why !== "net::ERR_ABORTED") note(request.url(), `failed: ${request.url()} (${why})`);
+    if (!/^net::ERR_ABORTED$|cancelled$/.test(why)) note(request.url(), `failed: ${request.url()} (${why})`);
   });
   context.on("weberror", event => errors.add(event.error().message));
   context.on("console", message => {
@@ -166,10 +275,11 @@ export async function openPhone({ mode = "app", path = "", live = false } = {}) 
     return lines.map(line => line.replaceAll(`${url.origin}/`, "/"));
   }
 
-  let cdp;
+  let touch;
   try {
-    cdp = await context.newCDPSession(page);
-    if (size.top) {
+    const cdp = ENGINE === "chromium" && await context.newCDPSession(page);
+    touch = byEvents ? eventTouch(page) : realTouch(cdp);
+    if (cdp && size.top) {
       const { top, bottom } = size;
       await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top, topMax: top, bottom, bottomMax: bottom } });
     }
@@ -179,31 +289,29 @@ export async function openPhone({ mode = "app", path = "", live = false } = {}) 
     throw new Error([error.message, ...await close()].join("\n"));
   }
 
-  const touch = (type, ...points) =>
-    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(({ x, y }, id) => ({ x, y, id })) });
   /** Puts fingers down, moves them for `ms` if they move at all, and lifts them. `at(t)` gives their points, t from 0 to 1. */
   async function gesture(ms, at, moves = true) {
     const sent = [];
-    function send(type, ...points) {
-      const done = touch(type, ...points);
+    function send(type, points = []) {
+      const done = touch(type, points);
       done.catch(() => {});   // Promise.all reports it. Until then, a failure must not end the whole run.
       sent.push(done);
     }
     // Not waiting for the page keeps the times of the fingers, even when it draws slowly.
     const steps = moves ? Math.max(2, Math.round(ms / 16)) : 1, start = Date.now();
-    send("touchStart", ...at(0));
+    send("touchStart", at(0));
     for (let step = 1; step <= steps; step++) {
       await sleep(Math.max(0, start + (ms * step) / steps - Date.now()));
-      if (moves) send("touchMove", ...at(step / steps));
+      if (moves) send("touchMove", at(step / steps));
     }
     send("touchEnd");
     await Promise.all(sent);
   }
   // Unlike the others, this waits for the page: a busy one must still see the finger down for the whole time.
   async function hold(at, ms = 600) {
-    await touch("touchStart", at);
+    await touch("touchStart", [at]);
     await sleep(ms);
-    await touch("touchEnd");
+    await touch("touchEnd", []);
   }
   const between = (from, to, t) => from + (to - from) * t;
   const tap = at => gesture(50, () => [at], false);
