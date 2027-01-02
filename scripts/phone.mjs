@@ -102,11 +102,12 @@ function shared(start) {
   };
 }
 
-// The built game in a subfolder, as on GitHub Pages.
-const distServer = shared(async () => {
+/** The built game in a subfolder, as on GitHub Pages. `own` may answer a request itself and then returns true. */
+export async function serveDist(own = () => false) {
   const dist = join(ROOT, "dist");
   if (!existsSync(join(dist, "index.html"))) throw new Error("dist/ is missing: run `npm run build` first");
   const server = await listen(async (request, response) => {
+    if (own(request, response)) return;
     try {
       const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
       const file = join(dist, path.slice(FOLDER.length) || "index.html");
@@ -118,7 +119,9 @@ const distServer = shared(async () => {
     }
   });
   return { url: server.url + FOLDER.slice(1), close: server.close };
-});
+}
+
+const distServer = shared(() => serveDist());
 
 const devServer = shared(async () => {
   const { createServer: createVite } = await import("vite");

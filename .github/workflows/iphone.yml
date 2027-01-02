@@ -1,0 +1,54 @@
+# A trial: the built game in Apple's simulated iPhone 18 Pro with the real Safari (item 3.5 of the plan).
+# What it does and prints: scripts/iphone.mjs. Publishing does not wait for it.
+name: iPhone simulator
+
+on:
+  push:
+    paths:
+      - .github/workflows/iphone.yml
+      - scripts/iphone.mjs
+  workflow_dispatch:   # GitHub offers this once the file is on main
+
+permissions:
+  contents: read
+
+jobs:
+  iphone:
+    # macOS with Xcode 27 and the iPhone 18 Pro. The standard size is free for public repositories, "-xlarge" is not.
+    runs-on: xcode-27
+    timeout-minutes: 15
+    env:
+      PLAYWRIGHT_VERSION: 1.63.0   # as in deploy.yml
+    steps:
+      # This repository uses SHA-256 commit ids. Version 5 cannot check those out.
+      - uses: actions/checkout@v6
+        timeout-minutes: 2
+      - uses: actions/setup-node@v5
+        timeout-minutes: 2
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        timeout-minutes: 2
+      - run: npm run build
+        timeout-minutes: 2
+      # Chromium's answers to the same gestures, so that one log shows both. Done before the simulator, which takes
+      # the whole machine. Without it the trial goes on and only has nothing to compare with.
+      - name: The gestures in Chromium
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          npm install --global "playwright@$PLAYWRIGHT_VERSION"
+          playwright install --only-shell chromium
+          node scripts/iphone.mjs bench
+      - name: The simulated iPhone
+        timeout-minutes: 11   # above the script's own limit, which says where it stopped
+        run: node scripts/iphone.mjs
+      - if: always()
+        uses: actions/upload-artifact@v7
+        timeout-minutes: 2
+        with:
+          name: iphone
+          path: screenshots/
+          retention-days: 7
+          overwrite: true   # a run that is started again replaces its pictures
