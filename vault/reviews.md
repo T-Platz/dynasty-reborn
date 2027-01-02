@@ -18,3 +18,9 @@ The final feedback for every accepted item, newest step last. "Later" lists what
 
 - **Good:** no difference to an independent check of 5,000 random islands. The map list and the single check share the same code.
 - **Done while merging:** one test for the order of reasons, and `fittingTiles` also works for a building that is being moved.
+
+## 2.4 Levels and prices: 9/10
+
+- **Good:** no difference to a slow counting loop in 291,000 cases. Buying step by step costs the same as at once.
+- **Done while merging:** endless gold would have frozen the game in `affordableLevels`.
+- **Later:** the tests compare level prices with their own totals only. An independent sum would be a stronger test.

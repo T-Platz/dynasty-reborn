@@ -185,7 +185,7 @@ The heart of the game.
 **Do**
 - `newRun(island)`: claimed start area, starting gold, no buildings.
 - `act(island, run, action)` for building, moving, removing, upgrading, claiming and tapping. It does everything or nothing, and returns the reason if it does nothing.
-- Upgrading several buildings at once always lifts the lowest level first. "max" spends what the gold allows. A fixed goal is only bought if all of it can be paid.
+- Upgrading several buildings at once always lifts the lowest level first. "max" spends what the gold allows. A fixed goal is only bought if all of it can be paid. Pay each building with one `levelPrice(type, from, to)`: above 2^53 gold, many single prices do not add up exactly.
 - Moving is free and keeps the level. Removing gives back a share of what the newest of its kind cost and of what its levels cost. The share is a number in the data files. Goods in its yard are gone.
 - Tapping adds seconds of speed-up, up to a limit. Holding does the same continuously. Only farm, mill and bakery can be sped up.
 

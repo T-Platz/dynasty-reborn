@@ -132,3 +132,9 @@ describe("affordableLevels", () => {
     for (const type of without) expect(affordableLevels(type, 1, Number.MAX_VALUE)).toBe(0);
   });
 });
+
+it("endless gold buys many levels and does not hang", () => {
+  const levels = affordableLevels("farm", 1, Infinity);
+  expect(levels).toBeGreaterThan(1000);
+  expect(Number.isFinite(levels)).toBe(true);
+});

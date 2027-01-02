@@ -35,7 +35,7 @@ function total(type: BuildingType, level: number): number {
 
 /** The price of lifting a building from level `from` to level `to`, which is not below `from`. */
 export function levelPrice(type: BuildingType, from: number, to: number): number {
-  return total(type, to) - total(type, from);
+  return to === from ? 0 : total(type, to) - total(type, from);
 }
 
 /** How many levels above `from` the gold pays for. */
@@ -44,7 +44,8 @@ export function affordableLevels(type: BuildingType, from: number, gold: number)
   if (!levels) return 0;
   const { first, growth } = levels;
   // The formula of `total` turned around gives the level almost exactly. Rounding can miss it by one.
-  const funds = total(type, from) + gold;
+  gold = Math.min(gold, Number.MAX_VALUE); // with endless gold the search below would never end
+  const funds = Math.min(total(type, from) + gold, Number.MAX_VALUE);
   let to = Math.max(from, 1 + Math.floor(Math.log1p((funds / first) * (growth - 1)) / Math.log(growth)));
   while (to > from && levelPrice(type, from, to) > gold) to -= 1;
   while (levelPrice(type, from, to + 1) <= gold) to += 1;
