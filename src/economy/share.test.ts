@@ -146,4 +146,8 @@ describe("share", () => {
     }
     expect(wrong).toEqual([]);
   });
+
+  it("comes to an end even with an endless wish", () => {
+    share([5], [Infinity], [[0]], () => {});
+  });
 });

@@ -37,7 +37,7 @@ Status: open, in work, done. Items marked with ⚠ are very complex: Opus builds
 | 2.4 Levels and prices | 2.3 | done |
 | 2.5 Who is connected with whom | 2.3 | done |
 | 2.6 Where may I build and claim? | 2.3 | done |
-| 2.7 Fair sharing | 2.3 | open |
+| 2.7 Fair sharing | 2.3 | done |
 | 2.8 Save format | 2.3 | open |
 | 2.9 Island from a world and a seed | 2.1, 2.3 | open |
 | 2.10 One second of the economy ⚠ | 2.4, 2.5, 2.7 | open |

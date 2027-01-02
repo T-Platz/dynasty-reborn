@@ -24,3 +24,8 @@ The final feedback for every accepted item, newest step last. "Later" lists what
 - **Good:** no difference to a slow counting loop in 291,000 cases. Buying step by step costs the same as at once.
 - **Done while merging:** endless gold would have frozen the game in `affordableLevels`.
 - **Later:** the tests compare level prices with their own totals only. An independent sum would be a stronger test.
+
+## 2.7 Fair sharing: 9/10
+
+- **Good:** fair by construction, no matter in which order things are listed. Microseconds per call. The tests noticed all 14 deliberate mistakes.
+- **Done while merging:** an endless wish no longer hangs the function.

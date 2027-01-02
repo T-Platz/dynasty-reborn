@@ -11,7 +11,7 @@ const parts: number[] = [];
 
 /**
  * Moves goods from givers to takers until no giver with something left is linked to a taker that still wants some.
- * `links[i]` lists the takers that giver `i` reaches. `offers` and `wants` are changed in place: afterwards they hold
+ * `links[i]` lists the takers that giver `i` reaches, each one once. `offers` and `wants` are changed in place: afterwards they hold
  * what is left. Neither falls below zero, and a caller that subtracts every `amount` from its own copy of them gets
  * exactly the same numbers. `move` must not call `share`.
  */
@@ -34,6 +34,7 @@ export function share(
       for (const j of links[i]!) if (wants[j]! > TINY) wanted += wants[j]!;
       if (wanted === 0) continue;
       rates[i] = Math.min(1, offers[i]! / wanted);
+      if (rates[i] === 0) continue; // an endless wish would keep the rounds going forever
       for (const j of links[i]!) parts[j]! += rates[i]!;
       open = true;
     }
