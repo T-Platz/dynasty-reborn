@@ -1,11 +1,14 @@
 // The test bench: an iPhone 18 Pro in a browser, for `npm run shot`, `npm run check` and the files in checks/.
 //
-//   const phone = await openPhone({ mode, path, live });
+//   const phone = await openPhone({ mode, path, live, html });
 //     mode  "app" (default): the installed game, 402 x 874 points, notch 62 and home bar 34
 //           "safari": a browser tab, 402 x 681 points, without these areas
 //     path  "" (default) is the game from dist/, "demos/name.html" comes from the Vite dev server; "?query" may follow
 //     live  true takes the game from the published page (demos stay local)
+//     html  a page of your own to load at that address, so that nothing of the game runs
 //   phone.page      the Playwright page, already loaded
+//   phone.safeAreas true if env(safe-area-inset-*) is as on the iPhone. false in WebKit: ask this before you check
+//                   that something keeps clear of the notch or the home bar
 //   phone.close()   closes the phone and returns its problems, each once:
 //                   errors, failed requests and requests to other servers (these are blocked)
 //
@@ -32,7 +35,12 @@
 //   events, but not that an iPhone would send them:
 //     - touch-action, scrolling and pointercancel do nothing: a drag cannot scroll a list
 //     - no touch, mouse, pointerover, -out, -enter or -leave events, no focus, :active or :hover
-//     - events are not trusted (isTrusted false), and their timeStamp is when the page got them
+//     - events are not trusted (isTrusted false)
+//     - no dblclick: Chromium sends one after two quick taps
+//     - no fling: with Chromium's real touches, a tap in the second or so after a quick drag only stops the fling and
+//       does not click. Here it clicks. A check in Chromium that taps after a drag has to wait.
+//     - on a busy page the events arrive in bursts: down and up of a tap 0 to 2 ms apart by performance.now(), the moves
+//       of a drag one after another. Only their timeStamp says when the finger did it.
 //   PHONE_TOUCH=events does the same in Chromium, to try a check here.
 //
 // Neither way knows what an iPhone does after a long press: here it still clicks.
@@ -134,10 +142,10 @@ const realTouch = cdp => (type, points) =>
   cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(({ x, y }, id) => ({ x, y, id })) });
 
 // WebKit: pointer events.
-const eventTouch = page => (type, points) => page.evaluate(sendPointerEvents, { type, points, slop: SLOP });
+const eventTouch = page => (type, points) => page.evaluate(sendPointerEvents, { type, points, slop: SLOP, sent: Date.now() });
 
 // Runs in the page, so it cannot use anything outside itself.
-function sendPointerEvents({ type, points, slop }) {
+function sendPointerEvents({ type, points, slop, sent }) {
   let bench = window.benchTouch;
   if (!bench) {
     bench = window.benchTouch = { nextId: 100, fingers: [] };
@@ -164,10 +172,13 @@ function sendPointerEvents({ type, points, slop }) {
   const under = ({ x, y }) => document.elementFromPoint(x, y) ?? document.documentElement;
   function send(target, name, finger, more) {
     const { id: pointerId, isPrimary, x, y } = finger;
-    target.dispatchEvent(new PointerEvent(name, {
+    const event = new PointerEvent(name, {
       bubbles: true, cancelable: true, composed: true, view: window, pointerType: "touch", pointerId, isPrimary,
       clientX: x, clientY: y, screenX: x, screenY: y, width: 2, height: 2, ...more,
-    }));
+    });
+    // As with a real touch, the time is when the finger did it, even if a busy page hears of it later.
+    Object.defineProperty(event, "timeStamp", { value: sent - performance.timeOrigin });
+    target.dispatchEvent(event);
   }
   // As in a browser, a change of capture is told just before the next event of the finger.
   function tellCapture(finger) {
@@ -217,7 +228,7 @@ function sendPointerEvents({ type, points, slop }) {
 
 let browserNamed = false;
 
-export async function openPhone({ mode = "app", path = "", live = false } = {}) {
+export async function openPhone({ mode = "app", path = "", live = false, html } = {}) {
   const size = MODES[mode];
   if (!size) throw new Error(`There is no mode "${mode}"`);
   const demo = path.startsWith("demos/");
@@ -259,6 +270,8 @@ export async function openPhone({ mode = "app", path = "", live = false } = {}) 
     socket.close();
   });
 
+  if (html !== undefined) await context.route(url.href, route => route.fulfill({ contentType: "text/html", body: html }));
+
   const page = await context.newPage();
   page.on("crash", () => errors.add("the page crashed"));
 
@@ -290,11 +303,10 @@ export async function openPhone({ mode = "app", path = "", live = false } = {}) 
   }
 
   /** Puts fingers down, moves them for `ms` if they move at all, and lifts them. `at(t)` gives their points, t from 0 to 1. */
-  async function gesture(ms, at, moves = true) {
-    const sent = [];
+  async function play(sent, ms, at, moves = true) {
     function send(type, points = []) {
       const done = touch(type, points);
-      done.catch(() => {});   // Promise.all reports it. Until then, a failure must not end the whole run.
+      done.catch(() => {});   // `finished` reports it. Until then, a failure must not end the whole run.
       sent.push(done);
     }
     // Not waiting for the page keeps the times of the fingers, even when it draws slowly.
@@ -305,6 +317,11 @@ export async function openPhone({ mode = "app", path = "", live = false } = {}) 
       if (moves) send("touchMove", at(step / steps));
     }
     send("touchEnd");
+  }
+  /** Waits for the page only after everything `fingers` sends is on its way. */
+  async function finished(fingers) {
+    const sent = [];
+    await fingers(sent);
     await Promise.all(sent);
   }
   // Unlike the others, this waits for the page: a busy one must still see the finger down for the whole time.
@@ -314,17 +331,19 @@ export async function openPhone({ mode = "app", path = "", live = false } = {}) 
     await touch("touchEnd", []);
   }
   const between = (from, to, t) => from + (to - from) * t;
-  const tap = at => gesture(50, () => [at], false);
-  const drag = (from, to, ms = 300) => gesture(ms, t => [{ x: between(from.x, to.x, t), y: between(from.y, to.y, t) }]);
-  const pinch = (at, fromGap, toGap, ms = 300) => gesture(ms, t => {
+  const line = (from, to) => t => [{ x: between(from.x, to.x, t), y: between(from.y, to.y, t) }];
+  const tap = at => finished(sent => play(sent, 50, () => [at], false));
+  const drag = (from, to, ms = 300) => finished(sent => play(sent, ms, line(from, to)));
+  const pinch = (at, fromGap, toGap, ms = 300) => finished(sent => play(sent, ms, t => {
     const half = between(fromGap, toGap, t) / 2;
     return [{ x: at.x - half, y: at.y }, { x: at.x + half, y: at.y }];
-  });
-  async function doubleTapDrag(from, to, ms) {
-    await tap(from);
+  }));
+  // One piece: a wait for the page between the touches could make the pause too long for a double tap.
+  const doubleTapDrag = (from, to, ms = 300) => finished(async sent => {
+    await play(sent, 50, () => [from], false);
     await sleep(80);
-    await drag(from, to, ms);
-  }
+    await play(sent, ms, line(from, to));
+  });
 
-  return { page, tap, hold, drag, pinch, doubleTapDrag, close };
+  return { page, safeAreas: ENGINE === "chromium", tap, hold, drag, pinch, doubleTapDrag, close };
 }

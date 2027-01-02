@@ -28,7 +28,8 @@ jobs:
   # iPhones use Safari's engine, WebKit, which we cannot install where we develop. What the checks and pictures can
   # and cannot show with it: see the top of scripts/phone.mjs.
   phone:
-    # Playwright's WebKit is built for single Ubuntu versions, so the system does not move on by itself.
+    # Playwright's WebKit is built for single Ubuntu versions, so the system does not move on by itself. When the versions
+    # get old or GitHub drops the system, raise runs-on and PLAYWRIGHT_VERSION together.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -56,6 +57,7 @@ jobs:
           name: screenshots
           path: screenshots/
           retention-days: 7
+          overwrite: true   # a run that is started again replaces its pictures
 
   # Every branch is tested, only main goes online.
   deploy:
