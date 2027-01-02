@@ -45,3 +45,9 @@ Accepted after 2 reviews.
 - **Round 1 (7/10):** letters such as "é" were damaged, and no test noticed changes to the format.
 - **Later:** words right after the save without any punctuation ("DR… thanks") are refused as damaged.
 - **Watch out:** a new field that is missing in `toText` gets lost without an error. Every new field needs its own test.
+
+## 2.11 Everything the player can do: 9/10
+
+- **Good:** "max" gives the same levels as a slow reference in 7,300 cases, also with 100 buildings. No way to make a profit in 800,000 steps. The tests noticed all 17 deliberate mistakes.
+- **Good to know:** among equally low buildings the older one goes first. The refund is not rounded, so gold can have fractions.
+- **Later:** one test with 100 buildings depends on today's balance numbers.
