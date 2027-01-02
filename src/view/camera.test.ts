@@ -1,18 +1,22 @@
 import { PerspectiveCamera, Raycaster, Vector2, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { tilesWithin, toGround } from "../grid/hex";
+import { WORLDS } from "../data/worlds";
+import { toGround } from "../grid/hex";
+import { generateIsland } from "../island/generate";
 import { createCamera, type Spot } from "./camera";
 import type { Point } from "./gestures";
 
 const TILE = Math.sqrt(3);
 const AREA = { minX: -16, maxX: 16, minZ: -14, maxZ: 14 };
+/** A full square of land, so that only its edges matter. */
+const LAND = Array.from({ length: 33 * 29 }, (_, i) => ({ x: AREA.minX + (i % 33), z: AREA.minZ + Math.floor(i / 33) }));
 const STILL = { x: 0, y: 0 };
 const MIDDLE = { x: 201, y: 437 };
 
 function setup({ height = 874, width = 402, heightAt }: { height?: number; width?: number; heightAt?: () => number } = {}) {
   const screen = { clientWidth: width, clientHeight: height };
   const three = new PerspectiveCamera();
-  const camera = createCamera({ camera: three, screen, tileWidth: TILE, area: AREA, heightAt });
+  const camera = createCamera({ camera: three, screen, tileWidth: TILE, land: LAND, heightAt });
   camera.update(0);
   /** Until nothing moves any more. Gives the seconds it took. */
   function settle(picture = 1 / 60) {
@@ -51,7 +55,6 @@ describe("screen and ground", () => {
         const caster = new Raycaster();
         caster.setFromCamera(new Vector2((at.x / 402) * 2 - 1, 1 - (at.y / 874) * 2), three);
         expect(caster.ray.distanceToPoint(new Vector3(spot.x, height, spot.z))).toBeLessThan(1e-6);
-        expect(camera.ray(at.x, at.y).distanceToPoint(new Vector3(spot.x, height, spot.z))).toBeLessThan(1e-6);
       }
     }
   });
@@ -218,37 +221,6 @@ describe("limits", () => {
     expect(gap(camera.screenOf(spot), at)).toBeLessThan(1e-6);
   });
 
-  it("never lose the island, whatever the fingers do", () => {
-    // The widest round island that fits into the area: its tiles are missing in the corners.
-    const radius = 7;
-    const land = tilesWithin({ q: 0, r: 0 }, radius).map(hex => toGround(hex, 1));
-    const area = { minX: -radius * TILE, maxX: radius * TILE, minZ: -radius * 1.5, maxZ: radius * 1.5 };
-    const camera = createCamera({
-      camera: new PerspectiveCamera(), screen: { clientWidth: 402, clientHeight: 681 }, tileWidth: TILE, area,
-    });
-    for (const closest of [true, false]) {
-      const at = { x: 201, y: 340 };
-      camera.handle({ kind: "down" });
-      for (let i = 0; i < 40; i++) camera.handle({ kind: "zoom", at, factor: closest ? 1.1 : 1 / 1.1 });
-      camera.handle({ kind: "up", at, speed: STILL });
-      for (let turn = 0; turn < 16; turn++) {
-        const x = Math.cos((turn / 8) * Math.PI), y = Math.sin((turn / 8) * Math.PI);
-        for (let i = 0; i < 8; i++) {
-          camera.handle({ kind: "down" });
-          camera.handle({ kind: "grab", fingers: [at] });
-          camera.handle({ kind: "drag", fingers: [{ x: at.x + 300 * x, y: at.y + 300 * y }] });
-          const seen = land.filter(tile => {
-            const { x, y } = camera.screenOf(tile);
-            return x > 0 && x < 402 && y > 0 && y < 681;
-          });
-          expect(seen.length, `direction ${turn}, drag ${i}`).toBeGreaterThan(0);
-          camera.handle({ kind: "up", at, speed: { x: 2500 * x, y: 2500 * y } });
-          for (let picture = 0; picture < 12; picture++) camera.update(1 / 60);
-        }
-      }
-    }
-  });
-
   it("hold one finger back at the edge, and spring back behind it", () => {
     const { camera, touch, drag, leave, settle, middle } = setup();
     const edge = { x: AREA.minX, z: 0 };
@@ -288,6 +260,70 @@ describe("limits", () => {
       drag([{ x: 20, y: 400 }, { x: 60, y: 400 }], [{ x: 340, y: 400 }, { x: 380, y: 400 }], 1);
     }
     expect(camera.screenOf({ x: AREA.minX, z: 0 }).x).toBeLessThan(402 * 0.8);
+  });
+});
+
+describe("a real island with bays", () => {
+  for (const [height, covered] of [[874, [62, 34]], [681, [0, 0]], [874, [62, 437]], [681, [0, 340]]] as [number, [number, number]][]) {
+    it(`is never lost on a screen of ${height} points with ${covered[1]} of them covered`, () => {
+      for (const seed of [1, 2]) {
+        const land = [...generateIsland(WORLDS[0]!, seed).tiles.values()].map(({ hex }) => toGround(hex, 1));
+        const camera = createCamera({
+          camera: new PerspectiveCamera(), screen: { clientWidth: 402, clientHeight: height }, tileWidth: TILE, land,
+        });
+        camera.cover(...covered);
+        const free = { top: covered[0], bottom: height - covered[1] };
+        const at = { x: 201, y: (free.top + free.bottom) / 2 };
+        /** How many tiles have their middle in the free part of the screen, or at most `beside` tiles next to it. */
+        const seen = (beside = 0) => land.filter(tile => {
+          const { x, y } = camera.screenOf(tile);
+          const points = (beside * 402) / camera.tilesAcross;
+          return x > -points && x < 402 + points && y > free.top - points && y < free.bottom + points;
+        }).length;
+        const settle = () => { while (camera.moving) camera.update(1 / 30); };
+        for (const across of [4, 5.5, 14]) {
+          camera.handle({ kind: "down" });
+          camera.handle({ kind: "zoom", at, factor: camera.tilesAcross / across });
+          camera.handle({ kind: "up", at, speed: STILL });
+          for (let turn = 0; turn < 16; turn++) {
+            const x = Math.cos((turn / 8) * Math.PI), y = Math.sin((turn / 8) * Math.PI);
+            camera.moveTo({ x: 0, z: 0 });
+            settle();
+            for (let i = 0; i < 6; i++) {
+              camera.handle({ kind: "down" });
+              camera.handle({ kind: "grab", fingers: [at] });
+              camera.handle({ kind: "drag", fingers: [{ x: at.x + 300 * x, y: at.y + 300 * y }] });
+              expect(seen(0.4), `seed ${seed}, ${across} across, direction ${turn}, finger down`).toBeGreaterThan(0);
+              camera.handle({ kind: "up", at, speed: { x: 2500 * x, y: 2500 * y } });
+              for (let picture = 0; picture < 6; picture++) camera.update(1 / 60);
+            }
+            settle();
+            expect(seen(), `seed ${seed}, ${across} across, direction ${turn}, at rest`).toBeGreaterThan(3);
+          }
+        }
+      }
+    });
+  }
+
+  it("can be dragged across a bay without a jump", () => {
+    const { camera, touch } = (() => {
+      const land = [...generateIsland(WORLDS[0]!, 1).tiles.values()].map(({ hex }) => toGround(hex, 1));
+      const camera = createCamera({
+        camera: new PerspectiveCamera(), screen: { clientWidth: 402, clientHeight: 874 }, tileWidth: TILE, land,
+      });
+      return { camera, touch: () => camera.handle({ kind: "down" }) };
+    })();
+    touch();
+    camera.handle({ kind: "zoom", at: MIDDLE, factor: 5.5 / 4 });
+    for (let turn = 0; turn < 24; turn++) {
+      const x = Math.cos((turn / 12) * Math.PI), y = Math.sin((turn / 12) * Math.PI);
+      camera.handle({ kind: "grab", fingers: [MIDDLE] });
+      for (let way = 0; way < 1200; way += 4) {
+        const before = camera.pointAt(MIDDLE.x, MIDDLE.y);
+        camera.handle({ kind: "drag", fingers: [{ x: MIDDLE.x + way * x, y: MIDDLE.y + way * y }] });
+        expect(gap(camera.screenOf(before), MIDDLE)).toBeLessThan(8);
+      }
+    }
   });
 });
 

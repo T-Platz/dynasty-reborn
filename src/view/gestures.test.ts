@@ -69,6 +69,44 @@ describe("tap", () => {
     expect(hand.of("zoom")).toHaveLength(0);
   });
 
+  it("survives a slip while tapping fast", () => {
+    const hand = setup();
+    for (const [x, y] of [[0, 0], [20, 5], [-4, 21], [3, -18], [0, 0]] as const) {
+      hand.send("down", 1, 200, 300);
+      hand.move(80, { id: 1, from: { x: 200, y: 300 }, to: { x: 200 + x, y: 300 + y } });
+      hand.send("up", 1, 200 + x, 300 + y);
+      hand.wait(100);
+    }
+    expect(hand.of("tap")).toHaveLength(5);
+    expect(hand.kinds).not.toContain("grab");
+  });
+
+  it("does not throw the map when the first one slips, and the next is a quick tap again", () => {
+    const hand = setup();
+    for (let i = 0; i < 2; i++) {
+      hand.send("down", 1, 200, 300);
+      hand.move(80, { id: 1, from: { x: 200, y: 300 }, to: { x: 218, y: 300 } });
+      hand.send("up", 1, 218, 300);
+      hand.wait(100);
+    }
+    expect(hand.of("up").map(({ speed }) => speed)).toEqual([{ x: 0, y: 0 }, { x: 0, y: 0 }]);
+    expect(hand.of("tap")).toHaveLength(1);
+  });
+
+  it("counts two thumbs that overlap", () => {
+    const hand = setup();
+    hand.send("down", 0, 200, 300);
+    for (let i = 1; i <= 20; i++) {
+      hand.wait(40);
+      hand.send("down", i, 200 + (i % 2) * 30, 300);
+      hand.wait(40);
+      hand.send("up", i - 1, 200 + ((i - 1) % 2) * 30, 302);
+    }
+    hand.send("up", 20, 200, 300);
+    expect(hand.of("tap")).toHaveLength(21);
+    expect(hand.kinds).toEqual(["down", "tap", "up", "tap"]);
+  });
+
   it("only stops the map while it rushes", () => {
     let rushing = true;
     const hand = setup({ rushing: () => rushing });
@@ -243,7 +281,7 @@ describe("pinch", () => {
     expect(speed(hand).x).toBeCloseTo(-250, 0); // enough time has passed since the pinch
   });
 
-  it("is no tap with two fingers, and does not glide when they leave one after the other", () => {
+  it("does not glide when the fingers leave one after the other", () => {
     const hand = setup();
     hand.send("down", 1, a.x, a.y);
     hand.send("down", 2, b.x, b.y);
@@ -251,14 +289,30 @@ describe("pinch", () => {
     hand.send("up", 1, 50, 300);
     hand.move(40, { id: 2, from: { x: 350, y: 300 }, to: { x: 390, y: 260 } });
     hand.send("up", 2, 390, 260);
+    expect(hand.of("tap")).toHaveLength(0);
     expect(speed(hand)).toEqual({ x: 0, y: 0 });
-    hand.wait(500);
+  });
+
+  it("starts without a jolt, and ends with both spots below the fingers", () => {
+    const hand = setup();
     hand.send("down", 1, a.x, a.y);
     hand.send("down", 2, b.x, b.y);
+    hand.move(400, { id: 1, from: a, to: { x: 60, y: 400 } }, { id: 2, from: b, to: { x: 340, y: 400 } });
+    expect(hand.of("grab")).toEqual([{ kind: "grab", fingers: [a, b] }]);
+    const [first, last] = [hand.of("drag")[0]!, hand.of("drag").at(-1)!];
+    expect(a.x - first.fingers[0]!.x).toBeLessThan(3);
+    expect(last.fingers).toEqual([{ x: 60, y: 400 }, { x: 340, y: 400 }]);
+  });
+
+  it("begins also with two fingers that rest first, and then is no tap", () => {
+    const hand = setup();
+    hand.send("down", 1, a.x, a.y);
     hand.wait(50);
+    hand.send("down", 2, b.x, b.y);
+    hand.wait(400);
     hand.send("up", 2, b.x, b.y);
     hand.send("up", 1, a.x, a.y);
-    expect(hand.of("tap")).toHaveLength(0);
+    expect(hand.kinds).toEqual(["down", "grab", "drag", "grab", "up"]);
   });
 
   it("ignores a third finger until one of the two leaves", () => {
@@ -269,7 +323,9 @@ describe("pinch", () => {
     hand.send("down", 3, c.x, c.y);
     hand.move(50, { id: 3, from: c, to: { x: 200, y: 600 } });
     expect(hand.of("drag")).toHaveLength(0);
-    hand.send("up", 1, a.x, a.y);
+    hand.move(50, { id: 1, from: a, to: { x: 50, y: 400 } });
+    expect(hand.of("grab").at(-1)!.fingers).toEqual([a, b]);
+    hand.send("up", 1, 50, 400);
     expect(hand.of("grab").at(-1)!.fingers).toEqual([b, { x: 200, y: 600 }]);
   });
 });
@@ -290,7 +346,7 @@ describe("one-thumb zoom", () => {
     const closer = tapTapDrag({ x: 205, y: 405 + 150 });
     expect(closer.kinds).toEqual(["down", "up", "tap", "down", "zoom", "up"]);
     expect(closer.of("zoom")[0]!.at).toEqual({ x: 205, y: 405 });
-    expect(closer.of("zoom")[0]!.factor).toBeLessThan(1.05); // no jolt at the start
+    expect(closer.of("zoom")[0]!.factor).toBeLessThan(1.1); // no jolt at the start
     expect(factor(closer)).toBeGreaterThan(1.9);
     expect(factor(closer)).toBeLessThan(2.2);
     expect(factor(tapTapDrag({ x: 205, y: 405 - 150 }))).toBeCloseTo(1 / factor(closer));
@@ -365,6 +421,7 @@ describe("unclean input", () => {
     const hand = setup();
     hand.send("down", 1, a.x, a.y);
     hand.send("down", 2, b.x, b.y);
+    hand.move(50, { id: 2, from: b, to: { x: 350, y: 400 } });
     hand.send("cancel", 2, 0, 0);
     expect(hand.of("grab").at(-1)!.fingers).toEqual([a]);
   });

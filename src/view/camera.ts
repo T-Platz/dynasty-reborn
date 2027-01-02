@@ -5,8 +5,9 @@
  * spot it touches on the ground is `camera + height * slope`. `slope` depends only on the place on the screen, `height`
  * only on the zoom. That makes it possible to solve exactly for the view in which a spot lies under a finger.
  */
-import { MathUtils, Matrix4, Ray, Vector3, type PerspectiveCamera } from "three";
+import { MathUtils, Matrix4, Vector3, type PerspectiveCamera } from "three";
 import type { Gesture, Point } from "./gestures";
+import { createLimits, type Place } from "./limits";
 
 /**
  * The only place for the angle, in degrees. Steeper than 50, one sees mostly roofs. Flatter than 45, a row of tiles
@@ -33,26 +34,20 @@ const RESISTANCE = 0.55;
 /** How far the view gives way behind the edge: a quarter of the screen width, and a quarter of the tiles across. */
 const GIVES = { edge: 0.25, zoom: Math.log(1.25) };
 /**
- * When nobody touches the map, the sea beyond the outermost tiles fills at most this share of the screen. More looks
+ * When nobody touches the map, the sea beyond a straight coast fills at most this share of the screen. More looks
  * lost. With less, the far coast could not be pulled down to where a thumb reaches.
  */
 const SEA = 0.4;
+/** In a bay, a tile is at most this share of the screen away from the middle, or a little more on a zoomed-out map. */
+const LAND_WITHIN = 0.25;
+/** For a pinch the whole land counts. */
+const NO_INSET: Place = { x: 0, z: 0 };
 /** Seconds of a flight: a short one, what every screen width adds, and the longest. */
 const FLIGHT = { least: 0.3, perWidth: 0.12, most: 0.8 };
 
 /** A place in the world. `y` is the height above the ground, 0 if missing. */
-export interface Spot {
-  x: number;
-  z: number;
+export interface Spot extends Place {
   y?: number;
-}
-
-/** The land in ground units, from the middle of its outermost tiles on each side. */
-export interface Area {
-  minX: number;
-  maxX: number;
-  minZ: number;
-  maxZ: number;
 }
 
 interface Setup {
@@ -60,7 +55,8 @@ interface Setup {
   /** What the camera draws on. It fills the page. */
   screen: { readonly clientWidth: number; readonly clientHeight: number };
   tileWidth: number;
-  area: Area;
+  /** The middle of every tile of the island, in ground units. */
+  land: Place[];
   /** Height of the land under a point of the screen. A hill is nearer to the camera, so it moves a little faster. */
   heightAt?: (x: number, y: number) => number;
 }
@@ -83,19 +79,9 @@ function soften(over: number, free: number, gives: number): number {
   return over <= free ? over : free + gives * (1 - 1 / (1 + (RESISTANCE * (over - free)) / gives));
 }
 
-/** The nearest place in the area. Its corners are round: behind the corner of a round island there is only sea. */
-function nearestIn({ minX, maxX, minZ, maxZ }: Area, { x, z }: Spot): { x: number; z: number } {
-  const corner = Math.min(maxX - minX, maxZ - minZ) / 4;
-  const innerX = MathUtils.clamp(x, minX + corner, maxX - corner);
-  const innerZ = MathUtils.clamp(z, minZ + corner, maxZ - corner);
-  const way = Math.hypot(x - innerX, z - innerZ);
-  const share = way > corner ? corner / way : 1;
-  return { x: innerX + (x - innerX) * share, z: innerZ + (z - innerZ) * share };
-}
-
 export type IslandCamera = ReturnType<typeof createCamera>;
 
-export function createCamera({ camera, screen, tileWidth, area, heightAt = () => 0 }: Setup) {
+export function createCamera({ camera, screen, tileWidth, land, heightAt = () => 0 }: Setup) {
   const down = MathUtils.degToRad(ANGLE.down);
   const turn = MathUtils.degToRad(ANGLE.turn);
   const ahead = new Vector3(-Math.sin(turn) * Math.cos(down), -Math.sin(down), -Math.cos(turn) * Math.cos(down));
@@ -109,10 +95,11 @@ export function createCamera({ camera, screen, tileWidth, area, heightAt = () =>
   const half = { x: 1, y: Math.tan(MathUtils.degToRad(LENS / 2)) };
   const covered = { top: 0, bottom: 0 };
 
-  const view: View = { ...nearestIn(area, { x: (area.minX + area.maxX) / 2, z: (area.minZ + area.maxZ) / 2 }), width: TILES.start * tileWidth };
+  const limits = createLimits(land);
+  const view: View = { ...limits.middle, width: TILES.start * tileWidth };
   let touched = false;
   /** Of the fingers that hold the map: the spots below them, and the view if it had followed them without limits. */
-  let grip = { anchors: [] as Required<Spot>[], wanted: { ...view }, free: { edge: 0, zoom: 0 }, area };
+  let grip = { anchors: [] as Required<Spot>[], wanted: { ...view }, free: { edge: 0, zoom: 0 }, inset: NO_INSET };
   /** As far as the view may get behind the limits, however often the fingers change during one touch. */
   let wall = { edge: 0, zoom: 0 };
   /** The zoom springs back around this point of the screen. */
@@ -130,7 +117,7 @@ export function createCamera({ camera, screen, tileWidth, area, heightAt = () =>
       .addScaledVector(up, (1 - (2 * y) / size.height) * half.y);
   }
   /** Steps along the ground for each step down, on the way from the camera to a point of the screen. */
-  function slope(x: number, y: number): { x: number; z: number } {
+  function slope(x: number, y: number): Place {
     const way = directionTo(x, y);
     return { x: -way.x / way.y, z: -way.z / way.y };
   }
@@ -148,14 +135,14 @@ export function createCamera({ camera, screen, tileWidth, area, heightAt = () =>
     };
   }
 
-  function place(): Vector3 {
+  function position(): Vector3 {
     const above = cameraHeight(view.width);
     const middle = middleSlope();
     return new Vector3(view.x - above * middle.x, above, view.z - above * middle.z);
   }
 
   /** The middle of the view for which this spot is in the middle, also if it lies on a hill. */
-  function middleFor({ x, z, y = 0 }: Spot): { x: number; z: number } {
+  function middleFor({ x, z, y = 0 }: Spot): Place {
     const middle = middleSlope();
     return { x: x + y * middle.x, z: z + y * middle.z };
   }
@@ -164,42 +151,40 @@ export function createCamera({ camera, screen, tileWidth, area, heightAt = () =>
     MathUtils.clamp(width, TILES.closest * tileWidth, TILES.farthest * tileWidth);
   const overZoom = (width: number) => Math.log(width / zoomLimit(width));
 
-  /** Where the middle of the view may rest. The farther away, the smaller: from far away the island stays in the middle. */
-  function restArea(): Area {
-    const { minX, maxX, minZ, maxZ } = area;
+  /** A share of what the free part of the screen shows, in ground units. */
+  function partOfView(share: number): Place {
     const depth = (view.width * (size.height - covered.top - covered.bottom)) / size.width / Math.sin(down);
-    const x = Math.min((0.5 - SEA) * view.width, (maxX - minX) / 2);
-    const z = Math.min((0.5 - SEA) * depth, (maxZ - minZ) / 2);
-    return { minX: minX + x, maxX: maxX - x, minZ: minZ + z, maxZ: maxZ - z };
+    return { x: share * view.width, z: share * depth };
   }
-  function overEdge(limits: Area): number {
-    const edge = nearestIn(limits, view);
-    return Math.hypot(view.x - edge.x, view.z - edge.z);
-  }
-  /** Brings the view to `over` ground units behind the edge. */
-  function putBehind(limits: Area, over: number) {
-    const edge = nearestIn(limits, view);
-    const way = Math.hypot(view.x - edge.x, view.z - edge.z);
-    if (!way) return;
-    view.x = edge.x + ((view.x - edge.x) * over) / way;
-    view.z = edge.z + ((view.z - edge.z) * over) / way;
+  /** At rest and for one finger, the limit is smaller than the land. From far away, it keeps the island in the middle. */
+  const coastInset = () => partOfView(0.5 - SEA);
+  const restNear = (place: Place) => limits.rest(place, coastInset(), partOfView(LAND_WITHIN));
+
+  const wayTo = (place: Place) => Math.hypot(view.x - place.x, view.z - place.z);
+  const overEdge = (inset: Place) => wayTo(limits.within(view, inset));
+  /** Brings the view to `way` ground units from a place, in a straight line. */
+  function bringTo(place: Place, way: number) {
+    const now = wayTo(place);
+    if (!now) return;
+    view.x = place.x + ((view.x - place.x) * way) / now;
+    view.z = place.z + ((view.z - place.z) * way) / now;
   }
 
   /**
-   * One finger feels the edge. For a zoom only the whole land counts, or the spots would slip away from two fingers
-   * whenever somebody wants to see more. The view settles when they let go.
+   * One finger feels the coast early. For a zoom only the whole land counts, or the spots would slip away from two
+   * fingers whenever somebody wants to see more. The view settles when they let go.
    */
-  function takeGrip(limits: Area, fingers: Point[] = []) {
+  function takeGrip(inset: Place, fingers: Point[] = []) {
     grip = {
       anchors: fingers.map(({ x, y }) => pointAt(x, y, heightAt(x, y))),
       wanted: { ...view },
-      free: { edge: overEdge(limits), zoom: Math.abs(overZoom(view.width)) },
-      area: limits,
+      free: { edge: overEdge(inset), zoom: Math.abs(overZoom(view.width)) },
+      inset,
     };
   }
 
   /** Takes over what the fingers want, with resistance behind the limits. */
-  function follow(at: Point, width: number, middleAt: (above: number) => { x: number; z: number }) {
+  function follow(at: Point, width: number, middleAt: (above: number) => Place) {
     pivot = at;
     motion = null;
     changed = true;
@@ -209,8 +194,10 @@ export function createCamera({ camera, screen, tileWidth, area, heightAt = () =>
     grip.wanted = { ...middleAt(cameraHeight(view.width)), width };
     Object.assign(view, { x: grip.wanted.x, z: grip.wanted.z });
     const gives = GIVES.edge * view.width;
-    putBehind(grip.area, soften(overEdge(grip.area), grip.free.edge, gives));
-    putBehind(area, Math.min(overEdge(area), Math.max(wall.edge, gives)));
+    const edge = limits.within(view, grip.inset);
+    bringTo(edge, soften(wayTo(edge), grip.free.edge, gives));
+    const coast = limits.within(view, NO_INSET);
+    bringTo(coast, Math.min(wayTo(coast), Math.max(wall.edge, gives)));
   }
 
   function zoomAround(at: Point, factor: number) {
@@ -249,7 +236,7 @@ export function createCamera({ camera, screen, tileWidth, area, heightAt = () =>
     const to = pointAt(at.x + speed.x / 100, at.y + speed.y / 100);
     const x = (from.x - to.x) * 100;
     const z = (from.z - to.z) * 100;
-    const edge = nearestIn(restArea(), view);
+    const edge = limits.within(view, coastInset());
     const outward = (view.x - edge.x) * x + (view.z - edge.z) * z > 0;
     if (!outward && !lessMotion) motion = { kind: "glide", x, z };
   }
@@ -258,13 +245,13 @@ export function createCamera({ camera, screen, tileWidth, area, heightAt = () =>
     if (gesture.kind === "down") {
       motion = null;
       touched = true;
-      wall = { edge: overEdge(area), zoom: Math.max(GIVES.zoom, Math.abs(overZoom(view.width))) };
-      takeGrip(area);
+      wall = { edge: overEdge(NO_INSET), zoom: Math.max(GIVES.zoom, Math.abs(overZoom(view.width))) };
+      takeGrip(NO_INSET);
     } else if (gesture.kind === "up") {
       touched = false;
       if (gesture.speed.x || gesture.speed.y) glide(gesture.at, gesture.speed);
     } else if (gesture.kind === "grab") {
-      takeGrip(gesture.fingers.length > 1 ? area : restArea(), gesture.fingers);
+      takeGrip(gesture.fingers.length > 1 ? NO_INSET : coastInset(), gesture.fingers);
     } else if (gesture.kind === "drag") {
       drag(gesture.fingers);
     } else if (gesture.kind === "zoom") {
@@ -272,7 +259,7 @@ export function createCamera({ camera, screen, tileWidth, area, heightAt = () =>
     }
   }
 
-  function flyTo(to: { x: number; z: number }, goal: Spot | null) {
+  function flyTo(to: Place, goal: Spot | null) {
     const way = Math.hypot(to.x - view.x, to.z - view.z);
     motion = null;
     if (way * pointsPerUnit() < 1) return;
@@ -294,16 +281,20 @@ export function createCamera({ camera, screen, tileWidth, area, heightAt = () =>
     if (motion) {
       view.x += motion.x * seconds;
       view.z += motion.z * seconds;
-      const slower = Math.exp(-seconds / (outside() ? GLIDE_OUTSIDE : GLIDE));
+      const edge = limits.within(view, coastInset());
+      const outside = wayTo(edge) * pointsPerUnit() > 0.01;
+      if (outside) bringTo(edge, wayTo(edge) * Math.exp(-seconds / SPRING));
+      const slower = Math.exp(-seconds / (outside ? GLIDE_OUTSIDE : GLIDE));
       motion.x *= slower;
       motion.z *= slower;
       changed = true;
       if (Math.hypot(motion.x, motion.z) * pointsPerUnit() < GLIDE_ENDS) motion = null;
     }
-    if (!touched) springBack(lessMotion ? 0 : Math.exp(-seconds / SPRING));
+    // A glide may cross a bay. Only when it ends there, the view returns to the land.
+    if (!touched && !motion) springBack(lessMotion ? 0 : Math.exp(-seconds / SPRING));
   }
 
-  const outside = () => overEdge(restArea()) * pointsPerUnit() > 0.01;
+  const astray = () => wayTo(restNear(view)) * pointsPerUnit() > 0.01;
 
   /** `left` is the share of the way that is still open afterwards. */
   function springBack(left: number) {
@@ -317,10 +308,10 @@ export function createCamera({ camera, screen, tileWidth, area, heightAt = () =>
       view.z += before.z - after.z;
       changed = true;
     }
-    if (outside()) {
-      const limits = restArea();
-      const way = overEdge(limits);
-      putBehind(limits, way * pointsPerUnit() < 0.3 ? 0 : way * left);
+    if (astray()) {
+      const rest = restNear(view);
+      const way = wayTo(rest);
+      bringTo(rest, way * pointsPerUnit() < 0.3 ? 0 : way * left);
       changed = true;
     }
   }
@@ -334,10 +325,10 @@ export function createCamera({ camera, screen, tileWidth, area, heightAt = () =>
   }
   measure();
 
-  const moveTo = (spot: Spot) => flyTo(nearestIn(restArea(), middleFor(spot)), spot);
+  const moveTo = (spot: Spot) => flyTo(restNear(middleFor(spot)), spot);
 
   function screenOf({ x, y = 0, z }: Spot): Point {
-    const way = new Vector3(x, y, z).sub(place());
+    const way = new Vector3(x, y, z).sub(position());
     const depth = way.dot(ahead);
     return {
       x: ((way.dot(right) / depth / half.x + 1) * size.width) / 2,
@@ -351,12 +342,13 @@ export function createCamera({ camera, screen, tileWidth, area, heightAt = () =>
     /** Call it once before each picture. Says whether anything has changed since the last call, so whether to draw. */
     update(seconds: number): boolean {
       measure();
-      // In small steps, so that a slow phone glides as far as a fast one.
-      const steps = Math.ceil(seconds * 120);
-      for (let step = 0; step < steps; step++) moveOn(seconds / steps);
+      // In small steps, so that a slow phone glides as far as a fast one. After 3 seconds everything is at rest.
+      const passed = Math.min(seconds, 3);
+      const steps = Math.ceil(passed * 120);
+      for (let step = 0; step < steps; step++) moveOn(passed / steps);
       if (!changed) return false;
       changed = false;
-      camera.position.copy(place());
+      camera.position.copy(position());
       camera.aspect = size.width / size.height;
       // Close around the land, so that surfaces do not flicker into each other even from far away.
       const distance = camera.position.y / Math.sin(down);
@@ -368,7 +360,7 @@ export function createCamera({ camera, screen, tileWidth, area, heightAt = () =>
     },
 
     /** A finger is on the map, or the view is still gliding, flying or springing back. */
-    get moving() { return touched || motion !== null || outside() || overZoom(view.width) !== 0; },
+    get moving() { return touched || motion !== null || astray() || overZoom(view.width) !== 0; },
 
     /**
      * Gliding too fast to aim at anything: a touch now only stops the map. Meant for `connectGestures`.
@@ -384,8 +376,6 @@ export function createCamera({ camera, screen, tileWidth, area, heightAt = () =>
 
     get tilesAcross() { return view.width / tileWidth; },
 
-    /** From the camera through a point of the screen. */
-    ray: (x: number, y: number) => new Ray(place(), directionTo(x, y).normalize()),
     /** What a point of the screen touches on a level plane of this height. */
     pointAt: (x: number, y: number, height = 0) => pointAt(x, y, height),
     /** And back: where a place is on the screen. May be outside of it. */
@@ -407,7 +397,7 @@ export function createCamera({ camera, screen, tileWidth, area, heightAt = () =>
       // A zoom that is just happening goes on from here.
       Object.assign(grip.wanted, { x, z });
       if (motion?.kind === "flight" && motion.goal) moveTo(motion.goal);
-      else if (outside()) flyTo(nearestIn(restArea(), view), null);
+      else if (astray()) flyTo(restNear(view), null);
     },
 
     /** Flies to the spot, but only if its tile is not completely in the free part of the screen. */

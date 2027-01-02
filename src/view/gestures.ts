@@ -19,13 +19,16 @@ export interface FingerEvent extends Point {
 
 /**
  * Every touch starts with "down" and ends with "up", when the last finger has left. In between comes at most one hold,
- * or any number of grabs, drags and zooms. A tap comes right after its "up".
+ * or any number of grabs, drags and zooms. A tap comes the moment its finger leaves, after the "up" if it was the last.
  */
 export type Gesture =
   | { kind: "down" }
   /** `speed` of the finger in points per second, zero if the map should not glide. */
   | { kind: "up"; at: Point; speed: Point }
-  /** Where the finger came down. The second of two quick taps is a tap like any other. */
+  /**
+   * Where the finger came down. The second of two quick taps is a tap like any other, and so is the one of a second
+   * finger: whoever taps fast with two thumbs puts one down before the other has left.
+   */
   | { kind: "tap"; at: Point }
   /**
    * `at` stays where the finger came down, `finger` is where it is now. `seconds` count from the start of the hold.
@@ -52,8 +55,12 @@ export interface Gestures {
 const HOLD_AFTER = 333;
 /** A resting thumb rolls by a few points. iOS starts to scroll after 10 as well. */
 const TOLERANCE = 10;
+/** Less for two fingers, because they nearly always want to pinch. */
+const PINCH_TOLERANCE = 4;
 /** More for the second of two quick taps: whoever taps fast is less exact, and a zoom by accident is annoying. */
 const SECOND_TOLERANCE = 16;
+/** A quick tap is over after about a tenth of a second. Until then, it may slip even further without becoming a zoom. */
+const QUICK = { ms: 150, slips: 24 };
 /** Like the double tap of Android and iOS: this soon after the last tap, and this close to it. */
 const SECOND_WITHIN = 300;
 const SECOND_NEAR = 45;
@@ -65,7 +72,7 @@ const SPEED_OVER = 80;
 const REST = 60;
 /** After a pinch, two fingers never leave at the same moment. What the last one does until then is no flick. */
 const PINCH_ENDS = 100;
-/** Points per second. About three screen widths, more only makes you lose your way. */
+/** Points per second. The map then glides for one and a half screen widths, more only makes you lose your way. */
 const FASTEST = 2500;
 
 const STILL: Point = { x: 0, y: 0 };
@@ -74,6 +81,11 @@ const length = (x: number, y: number) => Math.hypot(x, y);
 interface Finger {
   id: number;
   start: Point;
+  since: number;
+  /** It came down right after a tap, on the same spot. */
+  second: boolean;
+  /** How far its spot on the map is still behind it, see `startDrag`. */
+  behind: Point;
   /** Where it was when, oldest first. Never empty. */
   path: { x: number; y: number; time: number }[];
 }
@@ -82,14 +94,10 @@ export function createGestures(report: (gesture: Gesture) => void, rushing: () =
   /** In the order in which they came. Only the first two count, a third one waits until one of them leaves. */
   let fingers: Finger[] = [];
   let state: "pressed" | "held" | "drag" | "zoom" | "spent" = "spent";
-  let touchedAt = 0;
   /** This touch only stops a gliding map. */
   let stops = false;
-  let second = false;
   let lastTap: { at: Point; time: number } | null = null;
   let heldAt = 0;
-  /** How far the map is still behind the finger, see `drag`. */
-  let behind = STILL;
   let pinchedAt = -Infinity;
   let zoomY = 0;
 
@@ -100,25 +108,70 @@ export function createGestures(report: (gesture: Gesture) => void, rushing: () =
   const holdOf = (stage: "start" | "on" | "end" | "lost", finger: Finger, time: number): Gesture =>
     ({ kind: "hold", stage, at: finger.start, finger: now(finger), seconds: Math.max(0, time - heldAt) / 1000 });
 
+  /** From where the finger came down to where it is. */
+  function wayOf(finger: Finger) {
+    const x = now(finger).x - finger.start.x;
+    const y = now(finger).y - finger.start.y;
+    return { x, y, points: length(x, y) };
+  }
+  const active = () => fingers.slice(0, 2);
+  const isQuick = (finger: Finger, time: number) => time - finger.since < QUICK.ms;
+
+  function toleranceOf(finger: Finger, time: number): number {
+    if (finger.second) return isQuick(finger, time) ? QUICK.slips : SECOND_TOLERANCE;
+    return fingers.length > 1 ? PINCH_TOLERANCE : TOLERANCE;
+  }
+
   function grab() {
     state = "drag";
-    behind = STILL;
-    report({ kind: "grab", fingers: fingers.slice(0, 2).map(now) });
+    for (const finger of fingers) finger.behind = STILL;
+    report({ kind: "grab", fingers: active().map(now) });
+  }
+
+  function drag() {
+    const spots = active().map(finger => {
+      const { x, y } = now(finger);
+      return { x: x - finger.behind.x, y: y - finger.behind.y };
+    });
+    report({ kind: "drag", fingers: spots });
+  }
+
+  /**
+   * The map starts to move only after the tolerance, so it is late. It catches up during the next points, by half of
+   * each: at once would be a visible jolt, and never would leave the touched spot beside the finger.
+   */
+  function startDrag() {
+    state = "drag";
+    report({ kind: "grab", fingers: active().map(({ start }) => start) });
+    const tolerance = fingers.length > 1 ? PINCH_TOLERANCE : TOLERANCE;
+    for (const finger of active()) {
+      const { x, y, points } = wayOf(finger);
+      const late = points > tolerance ? Math.max(0, tolerance - (points - tolerance) / 2) / points : 1;
+      finger.behind = { x: x * late, y: y * late };
+    }
+    drag();
+  }
+
+  function catchUp(points: number) {
+    for (const finger of active()) {
+      const late = length(finger.behind.x, finger.behind.y);
+      const left = late ? Math.max(0, 1 - points / late) : 0;
+      finger.behind = { x: finger.behind.x * left, y: finger.behind.y * left };
+    }
   }
 
   function down({ id, x, y, time, alone }: FingerEvent) {
     // The "up" of an earlier finger got lost. Without this it would stay on the map forever and turn every drag into a pinch.
     if (fingers.length && (alone || fingers.some(finger => finger.id === id))) lose(time);
-    fingers.push({ id, start: { x, y }, path: [{ x, y, time }] });
+    const second = lastTap !== null && time - lastTap.time <= SECOND_WITHIN
+      && length(x - lastTap.at.x, y - lastTap.at.y) <= SECOND_NEAR;
+    fingers.push({ id, start: { x, y }, since: time, second, behind: STILL, path: [{ x, y, time }] });
     if (fingers.length === 1) {
       state = "pressed";
-      touchedAt = time;
       pinchedAt = -Infinity;
       stops = rushing();
-      second = lastTap !== null && time - lastTap.time <= SECOND_WITHIN
-        && length(x - lastTap.at.x, y - lastTap.at.y) <= SECOND_NEAR;
       report({ kind: "down" });
-    } else if (fingers.length === 2 && state !== "held" && state !== "spent") {
+    } else if (fingers.length === 2 && (state === "drag" || state === "zoom")) {
       grab();
     }
   }
@@ -132,35 +185,21 @@ export function createGestures(report: (gesture: Gesture) => void, rushing: () =
     // The point just before the measured time stays, to measure from.
     while (finger.path.length > 2 && time - finger.path[1]!.time >= SPEED_OVER) finger.path.shift();
 
-    if (state === "pressed") {
-      const wayX = x - finger.start.x;
-      const wayY = y - finger.start.y;
-      const way = length(wayX, wayY);
-      if (way <= (second ? SECOND_TOLERANCE : TOLERANCE)) return;
+    const counts = active().includes(finger);
+    if (state === "pressed" && counts) {
+      const way = wayOf(finger);
+      if (way.points <= toleranceOf(finger, time)) return;
       // Clearly sideways, it is a drag right after a tap. A thumb moves in a bow, so slanted still counts as up or down.
-      if (second && Math.abs(wayX) <= 2 * Math.abs(wayY)) {
+      if (finger.second && fingers.length === 1 && Math.abs(way.x) <= 2 * Math.abs(way.y)) {
         state = "zoom";
-        zoomY = finger.start.y + wayY * (SECOND_TOLERANCE / way);
+        zoomY = finger.start.y + way.y * (SECOND_TOLERANCE / way.points);
         zoom(finger);
-        return;
+      } else {
+        startDrag();
       }
-      state = "drag";
-      report({ kind: "grab", fingers: [finger.start] });
-      // The map starts to move only now, so it is late. It catches up during the next 20 points, half a point for each:
-      // at once would be a visible jolt, and never would leave the touched spot beside the finger.
-      const late = Math.max(0, TOLERANCE - (way - TOLERANCE) / 2) / way;
-      behind = { x: wayX * late, y: wayY * late };
-      report({ kind: "drag", fingers: [{ x: x - behind.x, y: y - behind.y }] });
-    } else if (state === "drag" && fingers.indexOf(finger) < 2) {
-      const late = length(behind.x, behind.y);
-      if (late) {
-        const left = Math.max(0, 1 - length(x - before.x, y - before.y) / 2 / late);
-        behind = { x: behind.x * left, y: behind.y * left };
-      }
-      report({
-        kind: "drag",
-        fingers: fingers.slice(0, 2).map(now).map(at => ({ x: at.x - behind.x, y: at.y - behind.y })),
-      });
+    } else if (state === "drag" && counts) {
+      catchUp(length(x - before.x, y - before.y) / 2);
+      drag();
     } else if (state === "zoom" && finger === fingers[0]) {
       zoom(finger);
     }
@@ -192,6 +231,10 @@ export function createGestures(report: (gesture: Gesture) => void, rushing: () =
     if (index < 0) return;
     const finger = fingers[index]!;
     const was = state;
+    // A tap that slipped: it moved the map a little, but must not throw it. The next one counts as a quick tap again.
+    const slipped = was === "drag" && !lost && isQuick(finger, time) && wayOf(finger).points <= QUICK.slips;
+    const taps = was === "pressed" && !lost && !stops;
+    if (taps || slipped) lastTap = { at: finger.start, time };
     fingers.splice(index, 1);
     if (was === "held" && index === 0) {
       report(holdOf(lost ? "lost" : "end", finger, time));
@@ -204,21 +247,20 @@ export function createGestures(report: (gesture: Gesture) => void, rushing: () =
         for (const other of fingers) other.path = [other.path.at(-1)!];
         grab();
       }
-      return;
+    } else {
+      state = "spent";
+      report({ kind: "up", at: now(finger), speed: was === "drag" && !lost && !slipped ? speedOf(finger, time) : STILL });
     }
-    state = "spent";
-    report({ kind: "up", at: now(finger), speed: was === "drag" && !lost ? speedOf(finger, time) : STILL });
-    if (was === "pressed" && !lost && !stops) {
-      lastTap = { at: finger.start, time };
-      report({ kind: "tap", at: finger.start });
-    }
+    if (taps) report({ kind: "tap", at: finger.start });
   }
 
   function tick(time: number) {
     const finger = fingers[0];
     if (!finger) return;
     if (state === "held") report(holdOf("on", finger, time));
-    else if (state === "pressed" && time - touchedAt >= HOLD_AFTER) {
+    else if (state === "pressed" && fingers.some(({ since }) => time - since >= HOLD_AFTER)) {
+      // Two resting fingers are about to pinch.
+      if (fingers.length > 1) return startDrag();
       state = "held";
       heldAt = time;
       report(holdOf("start", finger, time));
@@ -254,6 +296,8 @@ export function connectGestures(element: HTMLElement, report: (gesture: Gesture)
   const ending = new AbortController();
   const { signal } = ending;
   let waiting = false;
+  /** When the newest finger came down. */
+  let newest = 0;
 
   function watch() {
     if (waiting || !gestures.busy || signal.aborted) return;
@@ -274,6 +318,7 @@ export function connectGestures(element: HTMLElement, report: (gesture: Gesture)
 
   element.addEventListener("pointerdown", event => {
     if (event.button !== 0) return;
+    newest = event.timeStamp;
     pass("down", event);
     watch();
   }, { signal });
@@ -291,7 +336,10 @@ export function connectGestures(element: HTMLElement, report: (gesture: Gesture)
   document.addEventListener("visibilitychange", () => document.hidden && lose(), { signal });
   // Second safety net for a lost "up": the older touch events know how many fingers are really left.
   for (const end of ["touchend", "touchcancel"] as const) {
-    window.addEventListener(end, event => event.touches.length === 0 && lose(), { signal });
+    // Not at once: it must come after the "up" that belongs to it, whatever the order of the browser is.
+    window.addEventListener(end, event => {
+      if (event.touches.length === 0) setTimeout(() => event.timeStamp >= newest && lose());
+    }, { signal });
   }
 
   // What the browser would do with the same fingers. Safari on the iPhone does not stop everything for `touch-action`:

@@ -36,23 +36,21 @@
     </div>
     <script type="module">
       import * as THREE from "three";
-      import { fromGround, hexKey, tilesWithin, toGround } from "../src/grid/hex";
+      import { WORLDS } from "../src/data/worlds";
+      import { fromGround, hexKey, toGround } from "../src/grid/hex";
+      import { generateIsland } from "../src/island/generate";
       import { createStage } from "../src/kit/stage.js";
       import { createCamera } from "../src/view/camera";
       import { connectGestures } from "../src/view/gestures";
 
-      const SIZE = 2, MIDDLE = { q: 0, r: 0 };
+      const SIZE = 2;
       const HEIGHTS = [0, 0.5, 1];   // coast, plain, hill
       const COLORS = ["#e8d6a0", "#8dbb5a", "#a8a06a"];
 
       // The fog and the edge of the shadows of the kit are made for a camera close to the ground.
       const stage = createStage({ sky: "#5fb3c9", fog: null, shadowRadius: 40 });
-      const hills = new Set(["2,-2", "2,-3", "1,-2", "-3,2", "-4,2", "-4,3", "4,1"]);
-      const tiles = tilesWithin(MIDDLE, 8).map(hex => {
-        const coast = Math.max(Math.abs(hex.q), Math.abs(hex.r), Math.abs(hex.q + hex.r)) === 8;
-        const step = coast ? 0 : hills.has(hexKey(hex)) ? 2 : 1;
-        return { hex, step, height: HEIGHTS[step], ...toGround(hex, SIZE) };
-      });
+      // A real island, because its bays are what the limits of the camera have to cope with.
+      const tiles = [...generateIsland(WORLDS[0], 1).tiles.values()].map(tile => ({ ...tile, step: tile.height, height: HEIGHTS[tile.height], ...toGround(tile.hex, SIZE) }));
       function hexes(radius, top, darker) {
         const mesh = new THREE.InstancedMesh(
           new THREE.CylinderGeometry(radius, radius, 2, 6).translate(0, top - 1, 0),
@@ -81,21 +79,19 @@
       sea.position.y = -0.6;
       stage.scene.add(land, gaps, walls, roofs, sea);
 
-      const byKey = new Map(tiles.map(tile => [hexKey(tile.hex), tile]));
+      const places = new Map(tiles.map(tile => [hexKey(tile.hex), tile]));
       /** From the highest level down, the first tile whose top is really there. Item 3.6 does this properly. */
       function tileAt(x, y) {
         for (const height of [...HEIGHTS].reverse()) {
           const spot = camera.pointAt(x, y, height);
-          const tile = byKey.get(hexKey(fromGround(spot.x, spot.z, SIZE)));
+          const tile = places.get(hexKey(fromGround(spot.x, spot.z, SIZE)));
           if (tile?.height === height) return tile;
         }
         return null;
       }
 
-      const xs = tiles.map(({ x }) => x), zs = tiles.map(({ z }) => z);
       const camera = createCamera({
-        camera: stage.camera, screen: stage.canvas, tileWidth: Math.sqrt(3) * SIZE,
-        area: { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) },
+        camera: stage.camera, screen: stage.canvas, tileWidth: Math.sqrt(3) * SIZE, land: tiles,
         heightAt: (x, y) => tileAt(x, y)?.height ?? 0,
       });
       const BARS = [stage.canvas.clientHeight > 800 ? 62 : 0, stage.canvas.clientHeight > 800 ? 34 : 0];
@@ -148,6 +144,8 @@
 
       // Draws only when something has changed. The loop of the kit draws all the time.
       const { renderer, scene } = stage;
+      // With ?quick, a coarse picture for the check: without a graphics card, a sharp one takes a fifth of a second.
+      if (location.search === "?quick") renderer.setPixelRatio(0.5);
       renderer.shadowMap.autoUpdate = false;
       renderer.shadowMap.needsUpdate = true;
       let drawn = 0, last = performance.now();
@@ -170,7 +168,8 @@
 
       const press = (id, action) => document.querySelector(id).addEventListener("click", ({ currentTarget }) => action(currentTarget));
       const toggle = button => button.setAttribute("aria-pressed", button.ariaPressed !== "true") ?? button.ariaPressed === "true";
-      const coast = { ...byKey.get("-8,8"), y: 0 };
+      // The lowest one on the screen, where a sheet would cover it.
+      const coast = tiles.reduce((lowest, tile) => tile.z > lowest.z ? tile : lowest);
       press("#fly", () => camera.keepVisible(coast));
       press("#open", button => {
         const open = toggle(button);
