@@ -63,3 +63,5 @@ World definition in the data files + seed = the map. The same two always give th
 - The save has a version number, a world id, a seed, and separate parts for "this run" and "forever".
 - Every rate passes through one place where multipliers are applied.
 - The island is generated from a world and a seed from the first day.
+
+How a save is written and checked: [save.ts](../src/economy/save.ts).
