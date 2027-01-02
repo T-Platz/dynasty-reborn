@@ -123,3 +123,10 @@ Accepted after 2 reviews.
 - **Good:** all seven buildings recognized without labels, at 6 and at 14 tiles across. 200 buildings in 20 draw calls, shadows included, and a new one takes 0.2 milliseconds. Touching fields look like one large field.
 - **Round 1 (7/10):** fields on hills did not know their farm and hung over the slope. Short strips of fields looked like dog bones.
 - **Later:** the front of the farm is crowded, the two sheep melt into one white lump. Nearly half of the neighboring fields on hills stay apart, because the ground between them is not level.
+
+## 2.12 Time away: 9/10
+
+- **Good:** in about 1,050 normal towns, gold after 8 hours and 14 days is off by at most about a millionth. A year takes half of the real towns under 31 milliseconds. Cutting an absence into pieces changes nothing. It uses the same `tick` as playing, no second set of rules.
+- **Changed method, confirmed:** a jump goes as far as the pace allows, and the allowed error grows slowly with the minutes that had to be played. The first plan was up to 49% off in difficult towns.
+- **Known limit:** towns with levels above 1,000 that turn around after days of slow drift can be clearly off. Normal towns rarely play that many minutes, and then were still right.
+- **Later:** if the worst case takes too long on a phone, let `DOUBLES_AFTER` be 20: it halves the time. Do not simply cap the played minutes, that makes stocks badly wrong.
