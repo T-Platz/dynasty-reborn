@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BUILDINGS, type BuildingType } from "../data/buildings";
 import { MILESTONES } from "../data/rules";
 import { WORLDS } from "../data/worlds";
@@ -8,7 +8,8 @@ import { DIRECTIONS, distance, hexKey, neighbors, toGround, type Hex } from "../
 import { generateIsland } from "../island/generate";
 import type { Tile } from "../island/types";
 import { createBuildings, LOOKS } from "./buildings";
-import { FLAT_RADIUS, TILE_RADIUS, topOf } from "./sizes";
+import { createIsland } from "./island";
+import { BEVEL, FLAT_RADIUS, TILE_RADIUS, topOf } from "./sizes";
 
 const island = generateIsland(WORLDS[0]!, 1);
 const tiles = [...island.tiles.values()];
@@ -23,6 +24,7 @@ const meshes = (view: View) =>
   view.group.children.filter((child): child is THREE.InstancedMesh => child instanceof THREE.InstancedMesh && child.visible);
 const ghosts = (view: View) => view.group.children.find(child => !(child instanceof THREE.InstancedMesh))!.children as THREE.Mesh[];
 const sails = LOOKS.mill.shapes.sails!;
+const LEVEL = [true, true, true, true, true, true];
 
 function matrices(mesh: THREE.InstancedMesh): string[] {
   return Array.from({ length: mesh.count }, (_, i) => {
@@ -77,7 +79,7 @@ describe("buildings in 3D", () => {
     for (const type of types) {
       for (const level of levels) {
         for (const hex of plains.slice(0, 12)) {
-          for (const part of LOOKS[type].parts(building(1, type, hex, level), [])) {
+          for (const part of LOOKS[type].parts(building(1, type, hex, level), [], LEVEL)) {
             const geometry = LOOKS[type].shapes[part.shape]!;
             const position = geometry.getAttribute("position");
             const hub = geometry.boundingBox!.getCenter(new THREE.Vector3());
@@ -173,7 +175,7 @@ describe("buildings in 3D", () => {
 
   it("makes houses denser at each milestone, up to four houses", () => {
     const parts = [1, ...MILESTONES.levels].map(level =>
-      LOOKS.house.parts(building(1, "house", plains[0]!, level), []).length);
+      LOOKS.house.parts(building(1, "house", plains[0]!, level), [], LEVEL).length);
     expect(parts).toEqual([1, 2, 3, 4, 4]);
   });
 
@@ -199,6 +201,65 @@ describe("buildings in 3D", () => {
     const low = tiles.find(tile => tile.height === 1 && step(tile))!;
     const view = fresh([building(1, "field", low.hex), building(2, "field", step(low)!)]);
     expect(copies(view, "field", "open")).toBe(12);
+  });
+
+  it("tells a look every building next door, also one at another height", () => {
+    const step = (low: Tile) => neighbors(low.hex).find(hex => island.tiles.get(hexKey(hex))?.height === 2);
+    const low = tiles.find(tile => tile.height === 1 && step(tile))!;
+    const parts = vi.spyOn(LOOKS.field, "parts");
+    fresh([building(1, "farm", low.hex), building(2, "field", step(low)!)]);
+    expect(parts.mock.lastCall![1].map(one => one.type)).toEqual(["farm"]);
+    parts.mockRestore();
+  });
+
+  it("lets no joined field hang over a slope of a hill", () => {
+    const ground = createIsland(island);
+    ground.showLand(tiles.map(tile => tile.hex));
+    const land = ground.group.children[0]!;
+    const ray = new THREE.Raycaster();
+    const down = new THREE.Vector3(0, -1, 0);
+    const hill = (hex: Hex) => island.tiles.get(hexKey(hex))?.height === 2;
+    const top = topOf(tiles.find(tile => tile.height === 2));
+    const view = createBuildings(island);
+    const matrix = new THREE.Matrix4();
+    let joined = 0;
+    for (const tile of tiles.filter(one => hill(one.hex))) {
+      for (const next of neighbors(tile.hex).slice(0, 3).filter(hill)) {
+        view.show([building(1, "field", tile.hex), building(2, "field", next)]);
+        view.update(1);
+        if (copies(view, "field", "first") === 0) continue;
+        joined += 1;
+        // Beyond the flat middle of a tile, a field is only there where it reaches toward another one.
+        const points = new Map<string, THREE.Vector3>();
+        for (const mesh of meshes(view)) {
+          const position = mesh.geometry.getAttribute("position");
+          for (let copy = 0; copy < mesh.count; copy += 1) {
+            mesh.getMatrixAt(copy, matrix);
+            for (let i = 0; i < position.count; i += 1) {
+              const point = new THREE.Vector3().fromBufferAttribute(position, i);
+              if (Math.hypot(point.x, point.z) <= FLAT_RADIUS + 0.05) continue;
+              point.applyMatrix4(matrix);
+              points.set(`${point.x.toFixed(1)},${point.z.toFixed(1)}`, point);
+            }
+          }
+        }
+        for (const point of points.values()) {
+          ray.set(new THREE.Vector3(point.x, 10, point.z), down);
+          const under = ray.intersectObject(land)[0]?.point.y ?? -1;
+          expect(under, `${hexKey(tile.hex)} to ${hexKey(next)}`).toBeGreaterThan(top - BEVEL - 0.01);
+        }
+      }
+    }
+    expect(joined).toBeGreaterThan(5);
+  });
+
+  it("measures a shape that comes without a box around it", () => {
+    const shape = LOOKS.house.shapes.cottage!;
+    shape.boundingBox = null;
+    const view = fresh([building(1, "house", plains[0]!)]);
+    view.ghost("house", plains[1]!);
+    expect(copies(view, "house", "cottage")).toBe(1);
+    expect(shape.boundingBox).not.toBeNull();
   });
 
   it("shows a ghost see-through, and different where it does not fit", () => {

@@ -110,7 +110,9 @@ interface View {
   tileAt(x: number, y: number): Hex | null;
   screenOf(hex: Hex): { x: number; y: number };
   show(layer: "fits" | "chosen" | "range" | "claim" | "problem", hexes: Hex[]): void;
-  ghost(type: BuildingType | null, hex?: Hex): void;
+  ghost(type: BuildingType | null, hex?: Hex, options?: { fits?: boolean; moving?: number }): void;
+  // `moving`: the id of a building whose old place stays empty meanwhile.
+  // A ghost does not follow the town: call it again after the town has changed.
   moveTo(hex: Hex): void;
   stats(): { calls: number; triangles: number };
 }
@@ -123,7 +125,9 @@ interface Mode {
 // view: what stands on a tile, one file per building type in view/looks
 interface Look {
   shapes: Record<string, BufferGeometry>;                         // each one is one draw call, colors in the corners
-  parts(building: Building, touching: Building[]): Part[];        // may depend on level, tile and neighbors
+  parts(building: Building, touching: Building[], flat: readonly boolean[]): Part[];
+  // may depend on level, tile and neighbors. `touching`: all buildings next door, at whatever height.
+  // `flat`: for each side of the tile, in the order of `DIRECTIONS`, whether the ground stays level across it.
 }
 interface Part { shape: string; x?: number; z?: number; turn?: number; spins?: boolean }   // spins: as fast as the building is busy
 ```

@@ -60,6 +60,12 @@ function stretch({ bounce, born }: Standing): [wide: number, high: number] {
   return [size * (1 - wave / 2), size * (1 + wave)];
 }
 
+/** The box around a shape, measured if nobody has done so yet. */
+function boxOf(geometry: THREE.BufferGeometry): THREE.Box3 {
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
+  return geometry.boundingBox!;
+}
+
 const matrix = new THREE.Matrix4();
 const step = new THREE.Matrix4();
 
@@ -69,8 +75,8 @@ export function createBuildings(island: Island) {
   group.add(ghosts);
   const material = matte();
   // Pale where it fits, red all over where it does not.
-  const fitting = seeThrough("#ffffff", "#788070", 0.78);
-  const unfitting = seeThrough("#b00018", "#e00030", 0.74);
+  const fitting = seeThrough("#ffffff", "#3a4434", 0.88);
+  const unfitting = seeThrough("#ff7078", "#800014", 0.86);
   // Drawn before the ghost, so that only its nearest faces are seen through.
   const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true });
 
@@ -87,7 +93,7 @@ export function createBuildings(island: Island) {
     let found = instances.get(geometry);
     if (!found) {
       found = createInstances(geometry, material);
-      found.mesh.castShadow = geometry.boundingBox!.max.y > LOW;
+      found.mesh.castShadow = boxOf(geometry).max.y > LOW;
       found.mesh.receiveShadow = true;
       instances.set(geometry, found);
       group.add(found.mesh);
@@ -103,7 +109,7 @@ export function createBuildings(island: Island) {
     matrix.multiply(step.makeTranslation(part.x ?? 0, 0, part.z ?? 0));
     matrix.multiply(step.makeRotationY(part.turn ?? 0));
     if (part.spins) {
-      const middle = geometry.boundingBox!.getCenter(new THREE.Vector3());
+      const middle = boxOf(geometry).getCenter(new THREE.Vector3());
       matrix.multiply(step.makeTranslation(middle.x, middle.y, middle.z));
       matrix.multiply(step.makeRotationZ(angle));
       matrix.multiply(step.makeTranslation(-middle.x, -middle.y, -middle.z));
@@ -130,12 +136,17 @@ export function createBuildings(island: Island) {
   }
 
   function touching(tiles: Map<string, Building>, hex: Hex): Building[] {
-    const height = island.tiles.get(hexKey(hex))?.height;
-    return neighbors(hex).flatMap(next => {
-      const key = hexKey(next);
-      const found = tiles.get(key);
-      return found && island.tiles.get(key)?.height === height ? [found] : [];
-    });
+    return neighbors(hex).flatMap(next => tiles.get(hexKey(next)) ?? []);
+  }
+
+  /** As `Look.parts` wants it. */
+  function flat(hex: Hex): boolean[] {
+    const height = (at: Hex) => island.tiles.get(hexKey(at))?.height ?? -1;
+    const own = height(hex);
+    const around = neighbors(hex).map(height);
+    // Only hills have slopes. One begins at a corner of the top where one of the three tiles there lies lower.
+    return around.map((next, i) =>
+      next === own && (own < 2 || (around[(i + 5) % 6]! >= own && around[(i + 1) % 6]! >= own)));
   }
 
   function redraw(bounces: boolean): void {
@@ -156,7 +167,7 @@ export function createBuildings(island: Island) {
       const bounce = bounces && (born || level > old.level);
       const next: Standing = {
         type, hex: { q, r }, level, key,
-        parts: hidden ? [] : LOOKS[type].parts(building, around),
+        parts: hidden ? [] : LOOKS[type].parts(building, around, flat(building.hex)),
         copies: [],
         angle: old?.angle ?? chance(q, r, 5) * 2 * Math.PI,
         bounce: bounce ? 0 : (old?.bounce ?? null),
@@ -174,7 +185,8 @@ export function createBuildings(island: Island) {
   }
 
   function showGhost(building: Building, fits: boolean): void {
-    for (const part of LOOKS[building.type].parts(building, touching(byTile(), building.hex))) {
+    const around = touching(byTile(), building.hex);
+    for (const part of LOOKS[building.type].parts(building, around, flat(building.hex))) {
       const geometry = LOOKS[building.type].shapes[part.shape]!;
       locate(part, geometry, building.hex, FLOAT);
       [depthOnly, fits ? fitting : unfitting].forEach((look, i) => {

@@ -48,7 +48,7 @@ Until the looks of step 4 they are put together from simple solids, one file per
 | Marketplace | striped awnings on a paved square |
 
 - **One shape, one draw call:** [instances.ts](../src/view/instances.ts) draws all copies of a shape together. Low shapes, such as those of the fields, cast no shadow. A town with every type takes 20 draw calls, shadows included, however large it is.
-- **Fields** are made of six pieces around the corners of the tile. Toward a field on the same height the wheat reaches the edge, elsewhere a fence stands inside the tile.
+- **Fields** are made of six pieces around the corners of the tile. Fields that touch on level ground grow together, elsewhere a fence stands inside the tile. On hills two fields stay apart where lower land beside their shared edge would leave the wheat hanging in the air.
 - **Houses** get denser at each milestone of their level, up to the fourth step.
 
 ## Icons

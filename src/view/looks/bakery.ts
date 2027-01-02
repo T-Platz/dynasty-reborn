@@ -9,31 +9,31 @@ function loaf(tool: Tool, x: number, y: number, z: number, size: number) {
 }
 
 const bakehouse = sculpt(tool => {
-  tool.at(-0.28, 0, -0.34, 0, () => {
-    tool.box(0, 0, 0, 0.9, 0.6, 0.62, COLORS.cream);
-    for (const x of [-0.45, 0, 0.45]) tool.box(x, 0, 0.31, 0.07, 0.6, 0.06, COLORS.timber);
-    tool.box(0, 0.54, 0, 0.96, 0.07, 0.68, COLORS.timber);
-    tool.box(-0.23, 0.2, 0.31, 0.2, 0.22, 0.05, COLORS.window);
-    tool.box(0.23, 0, 0.31, 0.2, 0.38, 0.05, COLORS.timber);
-    tool.roof(1.06, 0.9, [[0.45, 0.56], [0, 1.08]], COLORS.brown, COLORS.cream);
+  tool.at(-0.3, 0, -0.33, 0, () => {
+    tool.box(0, 0, 0, 0.98, 0.62, 0.66, COLORS.cream);
+    for (const x of [-0.49, 0, 0.49]) tool.box(x, 0, 0.33, 0.07, 0.62, 0.06, COLORS.timber);
+    tool.box(0, 0.56, 0, 1.04, 0.07, 0.72, COLORS.timber);
+    tool.box(-0.25, 0.2, 0.33, 0.22, 0.23, 0.05, COLORS.window);
+    tool.box(0.25, 0, 0.33, 0.22, 0.4, 0.05, COLORS.timber);
+    tool.roof(1.14, 0.98, [[0.47, 0.58], [0, 1.12]], COLORS.brown, COLORS.cream);
   });
   // The oven with its chimney behind it.
-  tool.box(0.58, 0, -0.34, 0.26, 1.5, 0.26, COLORS.stone);
-  tool.box(0.58, 1.5, -0.34, 0.36, 0.14, 0.36, COLORS.darkStone);
-  tool.round(0.58, 0, 0.08, 0.45, 0.45, 0.24, 8, COLORS.stone);
-  tool.round(0.58, 0.24, 0.08, 0.42, 0.37, 0.2, 8, COLORS.brick);
-  tool.round(0.58, 0.44, 0.08, 0.37, 0.2, 0.18, 8, COLORS.brick);
-  tool.round(0.58, 0.62, 0.08, 0.2, 0, 0.08, 8, COLORS.brick);
-  tool.box(0.58, 0.24, 0.47, 0.26, 0.22, 0.08, COLORS.timber);
-  tool.box(0.58, 0.26, 0.5, 0.18, 0.1, 0.04, COLORS.yellow);
+  tool.box(0.6, 0, -0.34, 0.28, 1.5, 0.28, COLORS.stone);
+  tool.box(0.6, 1.5, -0.34, 0.38, 0.14, 0.38, COLORS.darkStone);
+  tool.round(0.6, 0, 0.1, 0.49, 0.49, 0.24, 8, COLORS.stone);
+  tool.round(0.6, 0.24, 0.1, 0.46, 0.4, 0.2, 8, COLORS.brick);
+  tool.round(0.6, 0.44, 0.1, 0.4, 0.22, 0.18, 8, COLORS.brick);
+  tool.round(0.6, 0.62, 0.1, 0.22, 0, 0.08, 8, COLORS.brick);
+  tool.box(0.6, 0.24, 0.52, 0.28, 0.22, 0.08, COLORS.timber);
+  tool.box(0.6, 0.26, 0.55, 0.2, 0.1, 0.04, COLORS.yellow);
   // A table with loaves in front of the door.
-  tool.box(-0.3, 0.26, 0.5, 0.86, 0.07, 0.42, COLORS.plank);
-  for (const x of [-0.68, 0.08]) tool.box(x, 0, 0.5, 0.07, 0.28, 0.32, COLORS.timber);
-  for (const [x, z] of [[-0.58, 0.44], [-0.3, 0.56], [-0.02, 0.44]] as const) loaf(tool, x, 0.42, z, 0.13);
+  tool.box(-0.3, 0.26, 0.55, 0.94, 0.07, 0.44, COLORS.plank);
+  for (const x of [-0.72, 0.12]) tool.box(x, 0, 0.55, 0.07, 0.28, 0.34, COLORS.timber);
+  for (const [x, z] of [[-0.6, 0.49], [-0.3, 0.62], [0, 0.49]] as const) loaf(tool, x, 0.43, z, 0.14);
   // The sign: a giant loaf on the ridge of the roof, with three cuts across.
-  tool.blob(-0.28, 1.18, -0.34, 0.47, 0.23, 0.27, COLORS.bread, true);
-  for (const x of [-0.18, 0, 0.18]) {
-    tool.at(-0.28 + x, 1.37, -0.34, 0.6, () => tool.box(0, 0, 0, 0.07, 0.05, 0.38 - Math.abs(x) * 0.6, COLORS.crust));
+  tool.blob(-0.3, 1.22, -0.33, 0.51, 0.25, 0.29, COLORS.bread, true);
+  for (const x of [-0.19, 0, 0.19]) {
+    tool.at(-0.3 + x, 1.43, -0.33, 0.6, () => tool.box(0, 0, 0, 0.07, 0.05, 0.4 - Math.abs(x) * 0.6, COLORS.crust));
   }
 });
 

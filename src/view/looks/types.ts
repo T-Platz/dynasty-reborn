@@ -8,8 +8,11 @@ import type { Building } from "../../economy/types";
 export interface Look {
   /** Each one is one draw call. */
   shapes: Record<string, BufferGeometry>;
-  /** `touching`: the buildings on the neighboring tiles that lie at the same height. */
-  parts(building: Building, touching: Building[]): Part[];
+  /**
+   * `touching`: the buildings on the neighboring tiles, at whatever height. `flat`: for each side of the tile, in the
+   * order of `DIRECTIONS`, whether the ground stays level across it, so that something can grow over that edge.
+   */
+  parts(building: Building, touching: Building[], flat: readonly boolean[]): Part[];
 }
 
 export interface Part {

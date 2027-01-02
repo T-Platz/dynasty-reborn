@@ -25,8 +25,8 @@ interface Ground {
 
 /** The way to the middle of the sides of the piece around the first corner: to the right and to the back right. */
 const BACK: Ground = { x: 0.5, z: -Math.sqrt(3) / 2 };
-/** Half the width of a field where it crosses to the next one. */
-const NECK = 0.76;
+/** Half the width of a field where it crosses to the next one: nearly as wide as the tile, so that fields grow together. */
+const NECK = 0.98;
 
 const along = (a: Ground, b: Ground, share: number): Ground => ({ x: a.x + (b.x - a.x) * share, z: a.z + (b.z - a.z) * share });
 
@@ -38,22 +38,19 @@ const mirror = ({ x, z }: Ground): Ground => ({
 
 /**
  * The outline of a piece from the middle of its first side to the middle of its second one, and between which of
- * these places a fence stands. Where only one side is joined, the field narrows toward it as a straight strip.
+ * these places a fence stands. Where only one side is joined, the field goes on toward it as a straight strip.
  */
 function outline(first: boolean, second: boolean): { places: Ground[]; fences: number[] } {
-  // The corner of the field's own hexagon, between its two fences.
   const corner = { x: FENCE, z: -FENCE / Math.sqrt(3) };
-  // Where the strip to the first side leaves the fence along the second one.
+  /** Where the edge of the strip leaves the field's own hexagon. */
   const waist = { x: (FENCE + BACK.z * NECK) / BACK.x, z: -NECK };
   const ahead = { x: FENCE, z: 0 };
   const toward = { x: BACK.x * FENCE, z: BACK.z * FENCE };
-  if (first && second) {
-    return { places: [{ x: EDGE, z: 0 }, { x: EDGE, z: -EDGE / Math.sqrt(3) }, mirror({ x: EDGE, z: 0 })], fences: [] };
-  }
-  if (first) return { places: [{ x: EDGE, z: 0 }, { x: EDGE, z: -NECK }, waist, toward], fences: [1, 2] };
-  if (second) {
-    return { places: [ahead, mirror(waist), mirror({ x: EDGE, z: -NECK }), mirror({ x: EDGE, z: 0 })], fences: [0, 1] };
-  }
+  const across = { x: EDGE, z: 0 };
+  const strip = { x: EDGE, z: -NECK };
+  if (first && second) return { places: [across, { x: EDGE, z: -EDGE / Math.sqrt(3) }, mirror(across)], fences: [] };
+  if (first) return { places: [across, strip, waist, toward], fences: [1, 2] };
+  if (second) return { places: [ahead, mirror(waist), mirror(strip), mirror(across)], fences: [0, 1] };
   return { places: [ahead, corner, toward], fences: [0, 1] };
 }
 
@@ -105,15 +102,17 @@ function wheat(tool: Tool, places: Ground[], fences: number[]) {
   }
 }
 
-/** A rail on two posts, a little inside the line, which has the field on its left. */
+/** A rail on posts, a little inside the line, which has the field on its left. */
 function fence(tool: Tool, a: Ground, b: Ground) {
   const long = Math.hypot(b.x - a.x, b.z - a.z);
   const inside = { x: (0.04 * (b.z - a.z)) / long, z: (-0.04 * (b.x - a.x)) / long };
   const [from, to] = [{ x: a.x + inside.x, z: a.z + inside.z }, { x: b.x + inside.x, z: b.z + inside.z }];
   const length = Math.hypot(to.x - from.x, to.z - from.z);
   const turn = Math.atan2(from.z - to.z, to.x - from.x);
-  for (const share of [0.25, 0.75]) {
-    const { x, z } = along(from, to, share);
+  // A very short piece of fence is a rail only.
+  const posts = Math.floor(length / 0.3 + 0.2);
+  for (let i = 0; i < posts; i += 1) {
+    const { x, z } = along(from, to, (i + 0.5) / posts);
     tool.box(x, 0, z, 0.08, 0.34, 0.08, COLORS.timber);
   }
   const { x, z } = along(from, to, 0.5);
@@ -127,9 +126,9 @@ export const field: Look = {
     second: piece(false, true),
     full: piece(true, true),
   },
-  parts({ hex }, touching) {
-    const joined = DIRECTIONS.map(step =>
-      touching.some(other => other.type === "field" && other.hex.q === hex.q + step.q && other.hex.r === hex.r + step.r));
+  parts({ hex }, touching, flat) {
+    const joined = DIRECTIONS.map((step, i) => flat[i]!
+      && touching.some(other => other.type === "field" && other.hex.q === hex.q + step.q && other.hex.r === hex.r + step.r));
     // Corner `k` lies between the sides `k` and `k + 1`.
     return joined.map((first, k) => {
       const second = joined[(k + 1) % 6]!;
