@@ -76,3 +76,9 @@ Accepted after 2 reviews.
 - **Round 1 (7/10):** a full store was reported as "not collected", which would have made players build useless storehouses.
 - **Done while merging:** the reviewer's simpler rule. From 90% on, the store counts as full, which the player can see on the bar. The number is in the data files.
 - **Good to know:** `got` can exceed `wanted` by a speck of rounding.
+
+## 2.2 Safari's engine on GitHub: 8/10
+
+- **Good:** every push is now played with Safari's engine too, in about a minute. It draws the same colors in the same places as Chromium, and publishing waits for it.
+- **Good to know:** the fingers there are artificial, and there are no safe areas. What that cannot prove is written at the top of `scripts/phone.mjs`. Only a real iPhone or the simulator (3.5) can.
+- **Later:** nothing notices when the versions on GitHub get old.
