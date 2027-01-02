@@ -69,7 +69,7 @@ Everybody else builds on this. It contains types and numbers, no rules.
 - `nextMilestone(level)` and `goals(level)`: the next full ten, then the following milestones, without repeats. Level 35 gives 40, 50 and 100.
 - `buildingPrice(type, owned)`. The first house is free.
 - `levelPrice(type, from, to)` as a closed formula and `affordableLevels(type, from, gold)`, exact to the level.
-- `landPrice(claimed)`.
+- `landPrice(claimed)`, where `claimed` counts the tiles beyond the start area.
 
 **Done when**
 - The formula gives the same as adding up single levels.

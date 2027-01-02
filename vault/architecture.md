@@ -49,7 +49,7 @@ interface BuildingData {
 interface Tile { hex: Hex; height: 0 | 1 | 2; cover: "none" | "forest" | "rock" }   // coast, plain, hill
 interface Island { world: string; seed: number; tiles: Map<string, Tile>; start: Hex[] }
 generateIsland(world: World, seed: number): Island;
-buildable(tile: Tile | undefined): boolean;                       // plain or hill without cover
+buildable(tile: Tile | undefined): boolean;                       // plain or hill without cover, in island/tile.ts
 
 // economy: state
 interface Building { id: number; type: BuildingType; hex: Hex; level: number; yard: number; boost: number }
@@ -123,6 +123,8 @@ interface Look {
 }
 interface Part { shape: string; x?: number; z?: number; turn?: number; spins?: boolean }   // spins: as fast as the building is busy
 ```
+
+`data` knows no other part, not even as a type. So `World` cannot contain a `Hex`, and texts for `Why` and `Sign` are matched up in `ui`.
 
 Types that are not spelled out here belong to the item that builds them: `World` (2.9), `Links` (2.5), `Ready` and `Flows` (2.10). The list of reasons in `Why` is settled in 2.3.
 
