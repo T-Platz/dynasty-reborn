@@ -109,6 +109,20 @@ describe("producers", () => {
     for (const good of GOODS) expect(goods[good].made, good).toBeGreaterThan(0);
   });
 
+  it("make more with every field that touches them, and have a larger yard for it", () => {
+    const { makes, perField } = BUILDINGS.farm;
+    const run = town([["farm", 0], ["field", -1], ["field", 1]]);
+    const perSecond = (makes!.perMinute + 2 * perField!) / 60;
+    expect(play(run).producers.get(1)!.made).toBeCloseTo(perSecond, 9);
+    expect(prepare(run, {}).producers[0]!.yardLimit).toBeCloseTo(perSecond * YARD_SECONDS, 9);
+  });
+
+  it("keep exact books when a tiny farm feeds a giant mill", () => {
+    const { goods, producers } = play(town([["farm", 0], ["mill", 1, { level: 2000 }]]));
+    expect(goods.wheat.used / pace("farm")).toBeCloseTo(1, 12);
+    expect((producers.get(2)!.made * WHEAT_PER_FLOUR) / pace("farm")).toBeCloseTo(1, 12);
+  });
+
   it("are faster while tapped, with a yard of the same size", () => {
     const run = town([["farm", 0, { boost: 1.5 }], ["storehouse", 1, { boost: 2, level: HIGH }]]);
     const ready = prepare(run, {});
@@ -155,12 +169,18 @@ describe("storehouses", () => {
   });
 
   it("help each other: goods go to the one with power to spare", () => {
-    // The first farm reaches both storehouses, the second only the left one.
-    const run = town([["farm", 1, { yard: power() }], ["farm", -3, { yard: power() }], ["storehouse", -2], ["storehouse", 3, { level: HIGH }]]);
-    play(run);
-    const left = run.buildings[1]!.yard;
+    // The first farm reaches both storehouses, the second only the left one, which is too weak for two.
+    const places: Place[] = [["farm", 1], ["farm", -3], ["storehouse", -2], ["storehouse", 3, { level: HIGH }]];
+    const run = town(places);
+    for (const at of [0, 1]) run.buildings[at]!.yard = power();
+    const yard = power() + pace("farm");
+    const flows = play(run);
+    // Of the first yard, the left storehouse offers to take half its power and the right one everything.
+    const leftTakes = (yard * (power() / 2)) / (power() / 2 + yard);
     expect(run.buildings[0]!.yard).toBeCloseTo(0, 9);
-    expect(left).toBeLessThan(power() / 2 + pace("farm"));
+    expect(run.buildings[1]!.yard).toBeCloseTo(yard - (power() - leftTakes), 9);
+    expect(flows.storehouses.get(3)!.collected).toBeCloseTo(power(), 9);
+    expect(flows.storehouses.get(4)!.collected).toBeCloseTo(yard - leftTakes, 9);
   });
 
   it("take the same part of every yard when the store is nearly full", () => {
@@ -176,7 +196,39 @@ describe("storehouses", () => {
     expect(run.store.bread).toBeCloseTo(3, 9); // every good has its own limit
     expect(flows.producers.get(1)!.noRoom).toBeCloseTo(run.buildings[0]!.yard, 9);
     expect(flows.producers.get(1)!.notCollected).toBe(0);
-    expect(flows.producers.get(3)!.noRoom).toBeCloseTo(0, 9);
+    expect(flows.producers.get(3)!.noRoom).toBe(0);
+  });
+
+  it("are blamed when goods stay behind although the store has room for them", () => {
+    const wheat = room() * 0.6;
+    const run = town([["farm", 1, { yard: yardLimit("farm") }], ["storehouse", 0]], { wheat });
+    expect(yardLimit("farm")).toBeLessThan(room() - wheat);
+    const { noRoom, notCollected } = play(run).producers.get(1)!;
+    expect({ noRoom, notCollected }).toEqual({ noRoom: 0, notCollected: run.buildings[0]!.yard });
+    expect(notCollected).toBeGreaterThan(0);
+  });
+
+  it("are not blamed when the store is almost full and more power would change nothing", () => {
+    // Bread settles just below its limit, because wheat that is used up at once takes most of the power.
+    const settled = (level: number) => {
+      const run = town([["storehouse", 0, { level }], ["bakery", 1], ["farm", -1], ["farm", -2], ["farm", 2], ["house", 5], ["marketplace", 6]]);
+      const ready = prepare(run, {});
+      const flows = newFlows();
+      run.store.bread = ready.limits.bread;
+      for (let i = 0; i < 3600; i++) {
+        run.store.flour = ready.limits.flour / 3;
+        run.store.wheat = 0;
+        tick(run, ready, flows);
+      }
+      expect(flows.breadShare).toBe(1);
+      return { ...flows.producers.get(2)!, missing: ready.limits.bread - run.store.bread, yard: run.buildings[1]!.yard };
+    };
+    const weak = settled(1);
+    const strong = settled(4);
+    expect(weak.missing).toBeGreaterThan(1);
+    expect(weak.fits).toBeLessThan(weak.could);
+    expect(strong.made).toBeCloseTo(weak.made, 6);
+    for (const { noRoom, notCollected, yard } of [weak, strong]) expect({ noRoom, notCollected }).toEqual({ noRoom: yard, notCollected: 0 });
   });
 
   it("add their room to the limit of every good", () => {

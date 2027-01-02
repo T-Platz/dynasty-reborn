@@ -89,8 +89,9 @@ export interface ProducerFlow {
   wanted: number;
   got: number;
   /**
-   * What stayed in the yard, by reason. Never both at once, and both 0 without a storehouse in range.
-   * `notCollected`: every storehouse in range had already collected all it can. `noRoom`: the store was full.
+   * What stayed in the yard, under the reason whose removal would help. Never both at once, and both 0 without a storehouse in range.
+   * `noRoom`: the store is full or settles just below its limit, and more collecting power would only fill it sooner.
+   * `notCollected`: the storehouses in range cannot carry more.
    */
   notCollected: number;
   noRoom: number;
@@ -108,6 +109,9 @@ interface Sharing {
   links: number[][];
   offers: Float64Array;
   wants: Float64Array;
+  /** What each taker received. Added up, because "wanted minus left" is not exact when little is moved and much is wanted. */
+  got: Float64Array;
+  move: (giver: number, taker: number, amount: number) => void;
 }
 
 /** All that happens with one good before it is collected: `suppliers` give their `from` to `makers`. */
@@ -133,9 +137,6 @@ interface Work {
   /** Which part of the goods waiting in yards fits into the store. */
   fitting: Record<Good, number>;
 }
-
-/** `share` may leave this much behind. */
-const ROUNDING = 1e-9;
 
 const perGood = <T>(make: (good: Good) => T) => Object.fromEntries(GOODS.map(good => [good, make(good)])) as Record<Good, T>;
 
@@ -202,10 +203,15 @@ function supplyStep(good: Good, producers: Producer[], links: Links): Step {
 }
 
 function sharing<Giver, Taker>(givers: Giver[], takers: Taker[], linked: (giver: Giver, taker: Taker) => boolean): Sharing {
+  const got = new Float64Array(takers.length);
   return {
     links: givers.map(giver => [...takers.keys()].filter(j => linked(giver, takers[j]!))),
     offers: new Float64Array(givers.length),
     wants: new Float64Array(takers.length),
+    got,
+    move: (_, taker, amount) => {
+      got[taker]! += amount;
+    },
   };
 }
 
@@ -268,13 +274,13 @@ function produce(run: Run, { good, makers, from, suppliers, supply }: Step, flow
   }
   if (from) {
     fetchFromYards(run, suppliers, supply);
-    fetchFromStore(run, from.good, makers, supply.wants);
+    fetchFromStore(run, from.good, makers, supply);
   }
   for (let j = 0; j < makers.length; j++) {
     const maker = makers[j]!;
     const building = run.buildings[maker.at]!;
     const flow = flows.producers.get(maker.id)!;
-    flow.got = flow.wanted - supply.wants[j]!;
+    flow.got = supply.got[j]!;
     flow.made = from ? Math.min(flow.fits, flow.got / from.amount) : flow.fits;
     building.yard = filled(building.yard, flow.made, maker.yardLimit);
     flows.goods[good].made += flow.made;
@@ -283,26 +289,27 @@ function produce(run: Run, { good, makers, from, suppliers, supply }: Step, flow
 }
 
 /** Afterwards `wants` holds what the makers still need. */
-function fetchFromYards(run: Run, suppliers: Producer[], { links, offers, wants }: Sharing): void {
+function fetchFromYards(run: Run, suppliers: Producer[], { links, offers, wants, got, move }: Sharing): void {
   for (let i = 0; i < suppliers.length; i++) offers[i] = run.buildings[suppliers[i]!.at]!.yard;
-  share(offers, wants, links, ignore);
+  got.fill(0);
+  share(offers, wants, links, move);
   for (let i = 0; i < suppliers.length; i++) run.buildings[suppliers[i]!.at]!.yard = offers[i]!;
 }
 
 /** All makers with a storehouse in range get the same part of what they still need. */
-function fetchFromStore(run: Run, good: Good, makers: Producer[], wants: Float64Array): void {
+function fetchFromStore(run: Run, good: Good, makers: Producer[], { wants, got }: Sharing): void {
   let wanted = 0;
   for (let j = 0; j < makers.length; j++) if (makers[j]!.storehouses.length > 0) wanted += wants[j]!;
   if (wanted === 0) return;
   const part = Math.min(1, run.store[good] / wanted);
-  for (let j = 0; j < makers.length; j++) if (makers[j]!.storehouses.length > 0) wants[j]! -= wants[j]! * part;
+  for (let j = 0; j < makers.length; j++) if (makers[j]!.storehouses.length > 0) got[j]! += wants[j]! * part;
   run.store[good] = Math.max(0, run.store[good] - wanted);
 }
 
 /** Storehouses collect what waits in the yards. If the store has no room for all of a good, each of its yards offers the same part. */
 function collect(run: Run, { storehouses, limits, work }: Ready, flows: Flows): void {
   const { collectable, fitting } = work;
-  const { links, offers, wants } = work.collecting;
+  const { links, offers, wants, got, move } = work.collecting;
   for (const good of GOODS) {
     let waiting = 0;
     for (const producer of collectable) if (producer.good === good) waiting += run.buildings[producer.at]!.yard;
@@ -314,28 +321,28 @@ function collect(run: Run, { storehouses, limits, work }: Ready, flows: Flows): 
     wants[j] = run.buildings[at]!.yard * fitting[good];
   }
 
-  share(offers, wants, links, ignore);
+  got.fill(0);
+  share(offers, wants, links, move);
 
   for (let j = 0; j < collectable.length; j++) {
-    const { at, id, good } = collectable[j]!;
+    const { at, good } = collectable[j]!;
     const building = run.buildings[at]!;
+    building.yard = Math.max(0, building.yard - got[j]!); // the limit only catches rounding
+    run.store[good] = filled(run.store[good], got[j]!, limits[good]);
+  }
+  for (const { at, id, good } of collectable) {
+    const { yard } = run.buildings[at]!;
     const flow = flows.producers.get(id)!;
-    const fits = building.yard * fitting[good];
-    const collected = fits - wants[j]!;
-    building.yard -= collected; // never below zero, because no more is collected than is there
-    const overloaded = wants[j]! > ROUNDING;
-    flow.notCollected = overloaded ? building.yard : 0;
-    flow.noRoom = overloaded ? 0 : building.yard;
-    run.store[good] = filled(run.store[good], collected, limits[good]);
+    // Large yards can hold more than even an empty store has room for. Then the storehouses are still what is missing.
+    const storeIsFull = fitting[good] < 1 && run.store[good] > limits[good] / 2;
+    flow.noRoom = storeIsFull ? yard : 0;
+    flow.notCollected = storeIsFull ? 0 : yard;
   }
   for (let i = 0; i < storehouses.length; i++) {
     const { id, power } = storehouses[i]!;
     flows.storehouses.get(id)!.collected = power - offers[i]!;
   }
 }
-
-/** What `share` moved can be read from what it leaves over. */
-const ignore = () => {};
 
 /** None if more is there than the limit allows, which happens after the limit shrank. */
 const roomLeft = (amount: number, limit: number) => Math.max(0, limit - amount);

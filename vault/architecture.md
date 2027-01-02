@@ -147,7 +147,9 @@ Wherever several give to several, `share` splits fairly: in rounds, each giver o
 
 **When a good hardly fits into the store any more,** all its yards within reach of a storehouse offer the same part of what they hold. Power that this leaves free goes to the other goods.
 
-**What is needed for a second** is kept in `Ready`: who works with whom, every rate and every limit. It holds positions instead of buildings, so it stays right until the town changes and also fits a copy of the run. **What happened in the last second** is kept in `Flows`, by the id of the building: how much it could make, how much fitted into its yard, how much it made, and why goods stayed behind. So a sign can always name one reason. Both are described in `economy/tick.ts`.
+**What is needed for a second** is kept in `Ready`: who works with whom, every rate and every limit. It holds positions instead of buildings, so it stays right until the town changes and also fits a copy of the run. **What happened in the last second** is kept in `Flows`, by the id of the building: how much it could make, how much fitted into its yard, how much it made, and why goods stayed behind. Both are described in `economy/tick.ts`.
+
+**Why goods stay behind** is always one reason, the one whose removal would help. A good that other goods crowd out settles a little below its limit, because its yards offer only what still fits. It looks as if the storehouses were too weak, but more power would only fill the store sooner. So the store counts as full when it is more than half full and has no room for all that waits. Below half, large yards can also hold more than fits, but there collecting is what is missing.
 
 ## Time away
 
