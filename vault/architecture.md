@@ -143,6 +143,12 @@ Direct neighbors fetch before the storehouses collect. That alone gives "neighbo
 
 Wherever several give to several, `share` splits fairly: in rounds, each giver offers its goods in proportion to what the takers still want.
 
+**When storehouses collect, they are the givers:** they offer their power, and the yards want it for their goods. So an overloaded storehouse takes the same part of every yard and slows all its producers equally. With the yards as givers, it would take the same amount from a small farm as from a large one, and only the large one would be slowed.
+
+**When a good hardly fits into the store any more,** all its yards within reach of a storehouse offer the same part of what they hold. Power that this leaves free goes to the other goods.
+
+**What is needed for a second** is kept in `Ready`: who works with whom, every rate and every limit. It holds positions instead of buildings, so it stays right until the town changes and also fits a copy of the run. **What happened in the last second** is kept in `Flows`, by the id of the building: how much it could make, how much fitted into its yard, how much it made, and why goods stayed behind. So a sign can always name one reason. Both are described in `economy/tick.ts`.
+
 ## Time away
 
 Playing every second of a long absence would take too long, so `advance` jumps:
