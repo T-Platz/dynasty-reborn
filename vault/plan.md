@@ -60,7 +60,7 @@ Status: open, in work, done. Items marked with ⚠ are very complex: Opus builds
 | 3.7 Buildings in 3D, simple | 3.3 | done |
 | 3.8 Building panel | 3.1, 3.4 | open |
 | 3.9 Town panel | 3.1, 3.4 | open |
-| 3.10 Welcome back | 3.1, 3.4 | open |
+| 3.10 Welcome back | 3.1, 3.4 | in work |
 | 3.11 The parts come together | 3.1, 3.2, 3.4, 3.6, 3.7, 3.8, 3.9, 3.10 | open |
 | 3.12 Upgrade menu | 3.11 | open |
 | 3.13 Building and moving | 3.11 | open |
