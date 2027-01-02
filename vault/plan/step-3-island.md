@@ -6,7 +6,7 @@ Waves: **1** 3.1 to 3.5 · **2** 3.6 to 3.10 · **3** 3.11 · **4** 3.12 to 3.16
 
 For 3D, load the skill `mint-threejs:threejs-game` and use its kit where it fits. For screens, load `frontend-design:frontend-design`.
 
-## 3.1 The running game ⚠
+## 3.1 The running game
 
 **Needs** step 2 · **Files** `src/game/game.ts`, `src/game/storage.ts`, tests
 
@@ -35,7 +35,7 @@ How the game feels in the hand is decided here.
 - **Zoom:** pinch, or tap twice and drag with one thumb. Between about 4 and 14 tiles across, at the start 5 to 6.
 - **Tap** works at once and does not wait for a second one. **Hold** starts after a third of a second without moving.
 - From one finger to two and back without a jump. The island can never be lost from sight.
-- Fixed angle from above, no turning. Slight perspective with a narrow lens, like looking at a board game.
+- Fixed angle from above. Turning may come later, so keep the angle in one place. Slight perspective with a narrow lens, like looking at a board game.
 - The page itself never scrolls, zooms or selects text.
 
 **Done when**
@@ -223,7 +223,7 @@ Until now every part lived on its own demo page. From here on there is one real 
 
 **Do**
 - In normal mode a tap on a building opens its panel and speeds it up. Holding speeds it up continuously.
-- Works for farm, mill, bakery and storehouse. For others, only the panel opens.
+- Works for farm, mill and bakery. For others, only the panel opens.
 - The building bounces with every push. A ring around it shows how long it lasts.
 - Dragging the map never speeds anything up by accident.
 

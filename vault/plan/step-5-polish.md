@@ -32,7 +32,7 @@ New parts are connected with one line in `src/main.ts`.
 **Done when**
 - Ten upgrades in a row are pleasant, not annoying. The project owner decides.
 
-## 5.3 Installable and offline ⚠
+## 5.3 Installable and offline
 
 **Needs** step 4 · **Files** `public/manifest.webmanifest`, `public/icons/`, `src/service-worker.ts`, `vite.config.ts`, `index.html`, `checks/offline.mjs`
 
@@ -86,7 +86,7 @@ New parts are connected with one line in `src/main.ts`.
 **Done when**
 - The project owner has installed it on their iPhone, taken a town along, and played without network.
 
-## 5.7 Endurance test ⚠
+## 5.7 Endurance test
 
 **Needs** 5.5, 5.6 · **Files** `checks/endurance.mjs`, corrections wherever needed
 

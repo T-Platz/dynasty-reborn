@@ -1,29 +1,37 @@
 # How we work
 
-One coordinator plans, checks and merges. Subagents build one item each. A subagent starts without any memory of the project, so everything it needs is in its item and in the pages named there.
+One coordinator plans, checks and merges. Subagents build one item each, and another one reviews it. A subagent starts without any memory of the project, so everything it needs is in its item and in the pages named there.
+
+## Who does what
+
+| Job | Model and effort |
+| --- | --- |
+| Build an item | Sonnet 5.6, high |
+| Review an item | another Sonnet 5.6, high |
+| Build and review a very complex item (⚠) | Opus 5.6, high |
+| Sketch, choose and finish art | see "Art" below |
 
 ## The coordinator, before a step
 
 - Wait for the OK of the project owner. Then move the proposals that the step uses to "Decided" in the vault.
-- Once, before the first item: make Git and the tests ignore `.claude/worktrees`, where the subagents work.
 
 ## The coordinator, for each item
 
 1. **Before:** everything the item needs is merged, and the [contract](../architecture.md) is still right.
-2. **Start** a fresh subagent in its own worktree with the message below. At most 4 at the same time: the machine has 4 cores, and drawing 3D without a graphics card needs them.
-3. **Check:** read the changes, run tests, build and phone check again, look at the pictures, compare with "Done when". A report is not proof.
-4. **Send back** with concrete notes if something is missing. After two rounds without success, the item is wrong: split or rewrite it.
-5. **Risky items** (marked with ⚠) get a second subagent that only tries to break them.
+2. **Start** a fresh builder in its own worktree. At most 4 builders at the same time: the machine has 4 cores, and drawing 3D without a graphics card needs them.
+3. **Review:** a fresh reviewer gives a score out of 10. Below 8, the feedback goes back to the same builder and the cycle repeats.
+4. **If the score does not rise** after three rounds, the item itself is probably wrong: split or rewrite it, or hand it to Opus.
+5. **Accepted:** the coordinator takes another quick look and writes the final feedback into [reviews](../reviews.md).
 6. **Merge** into the working branch, push, set the status in the [plan](../plan.md), remove the worktree.
 7. **After each wave:** check the whole game, not only the new part. **After each step:** show it to the project owner. Nothing goes to `main` without their OK.
 
-## Message to a subagent
+## Message to a builder
 
 > You build item **2.7** of Dynasty Reborn in your own worktree. First run `git merge --ff-only <commit>` and `npm ci`. Then read `vault/plan/how-we-work.md` (your rules), `vault/architecture.md` and item 2.7 in `vault/plan/step-2-economy.md`. Open other vault pages only if the item names them. Commit in your worktree. End with the report described in your rules.
 
 The commit is the newest one on the working branch. New worktrees start from `main`, where the plan and the earlier items may be missing.
 
-## Rules for subagents
+## Rules for builders
 
 - **Build only your item.** What is listed under "Not here" belongs to somebody else.
 - **Change only the files of your item.** If another file has to change, stop and report it.
@@ -35,6 +43,7 @@ The commit is the newest one on the working branch. New worktrees start from `ma
 - **All names, texts and art are our own.** No names of AI models in code or texts.
 - **Before you commit:** `npm test`, `npm run build` and `npm run shot`, all without errors.
 - **Vault:** update the page named in your item in the same commit. Do not touch the plan or its status.
+- **No art of your own.** If the item needs a picture or a model that is not there yet, report it. The coordinator starts the art workflow. Plain placeholder shapes are fine where the item asks for them.
 - **Do not** push, merge, publish or start other agents.
 
 **Your report**, at most 20 lines:
@@ -43,6 +52,27 @@ The commit is the newest one on the working branch. New worktrees start from `ma
 3. Decisions you made that the item did not settle
 4. Result of tests and checks, and where the pictures are
 5. What you noticed that others should know
+
+## Rules for reviewers
+
+You did not build the item, and you do not change any file. Read the item, the contract and the difference to the working branch. Then try to prove that the work is wrong:
+- Run tests, build and checks yourself. Look at every picture yourself.
+- Go through "Done when" point by point. Try cases the builder did not think of.
+- Look for broken rules: files of other items, changed contract, needless code, numbers outside the data files, an outdated vault.
+
+**Score:** 10 flawless · 8 to 9 can be merged, only small wishes left · 6 to 7 works, but something has to change · 5 or less: a point of "Done when" is not fulfilled. Judge what is there, not the effort.
+
+**Your feedback**, at most 30 lines: the score, what must change (with file and line, and how to see the problem), what could be polished later, what is good.
+
+## Art
+
+Whoever needs a new picture or model gets it in three rounds:
+
+1. **20 Haiku agents, high effort,** each draw a rough sketch. For a 3D asset the sketch shows it from several sides.
+2. **5 Sonnet agents, high effort,** each get 4 sketches and make one proposal: the best one, or several combined and polished.
+3. **One Opus agent, high effort,** gets the 5 proposals and makes the final asset in the same way. For a 3D asset it also turns the drawing into 3D.
+
+A set that has to look alike, such as the icons, counts as one asset. Models from the library and placeholder shapes do not go through this. The coordinator starts all of these agents.
 
 ## What every item has to fulfil
 

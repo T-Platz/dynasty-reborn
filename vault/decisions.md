@@ -4,11 +4,20 @@ Newest first. Each entry has a date and a reason. A changed decision gets a new 
 
 ## Open questions
 
-The [plan](plan.md) makes seven small choices that wait for an OK, see "Small choices in this plan". Left for later, when there is something to play:
+None that block steps 2 and 3. Left for later, when there is something to play:
 
 - Exact numbers, such as ranges, prices and milestone levels.
 - Names and needs of the second and third rank.
 - The list of research projects, shrines and worlds.
+
+## 2027-01-02: Seven small choices, and the start of steps 2 and 3
+
+See "Small choices" in the [plan](plan.md). The owner changed three of them: tapping speeds up production only, removing a building gives back 50% (a number in the data files), and turning the view is wanted later.
+
+## 2027-01-02: Reviews with a score, art in three rounds
+
+One agent builds an item, another one reviews it, and only a score of 8 out of 10 or more is accepted. The final feedback is kept in [reviews.md](reviews.md). New art starts with 20 sketches, becomes 5 proposals and then one result. Details in [how we work](plan/how-we-work.md).
+*Reason:* the owner's wish. Kept feedback shows later what is worth polishing.
 
 ## 2027-01-02: Subagents build, a coordinator checks
 

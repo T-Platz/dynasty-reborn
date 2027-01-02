@@ -20,8 +20,6 @@ Rank itself is not part of it. A promotion only adds needs and keeps the old one
 
 The screen may stay simple, for example one number for the renown a reset would bring now.
 
-## Proposals
-
 **When a need is met**
 
 | Kind of need | Met when | Example |
@@ -32,6 +30,8 @@ The screen may stay simple, for example one number for the renown a reset would 
 Public buildings serve everyone in range, without a limit. Their price is the tile they stand on.
 
 **Each need has two values in the data files:** the tax and the renown it gives. So happier residents pay more.
+
+## Proposals
 
 **Promotion is one tap.** A house can be promoted when its needs are met. It costs gold and, later, building materials. A second button promotes all that can be paid for. The house keeps its level.
 

@@ -46,20 +46,21 @@ Ranges are no placement rules. A house without a marketplace nearby can be built
 
 A farm has only six sides, so every other building that touches it takes the place of a field. Mills work from 2 tiles away and can stay outside. That is the kind of small decision we want.
 
-## Proposals
-
 **Large tiles.** About 5 to 6 hexes fit across a phone screen, so each is easy to hit with a thumb. The island is only a few screens large.
 
 **Fewer, better buildings.** Aim for a few dozen buildings per town. Growth comes from upgrading in place.
 
 **Three heights.** Coast, plain and hill, in low steps that never hide the tile behind. Rocks, trees, bushes and streams add detail. What can be built on must be clear at a glance.
 
-**Looks.** One model per building is enough. Only house clusters get denser, in a few steps, and stay at the densest one.
-
 **Upgrade menu.** It suggests the next milestones and round numbers. A small arrow on the button hints at the long press.
 
 **One action per gesture.**
-- Tap a building: it gets a boost and a small panel opens at the bottom with its state and the upgrade button.
+- Tap a building: a small panel opens at the bottom with its state and the upgrade button. Farm, mill and bakery also get a boost.
 - Build: pick in the bottom bar, possible tiles light up, tap one, confirm near the thumb. Fields and houses stay selected for placing several.
 - Moving a building is free, so a mistake costs nothing.
+- Removing gives back half of the price.
 - Pinching needs two hands. Double-tap-and-drag zooms with one thumb as well.
+
+## Proposals
+
+**Looks.** One model per building is enough. Only house clusters get denser, in a few steps, and stay at the densest one.

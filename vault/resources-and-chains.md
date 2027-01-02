@@ -37,14 +37,12 @@ Storehouses can be built in any number, and each costs a tile. So tiles stay the
 
 **Nothing is thrown away.** Every producer has a small yard for its finished goods. Neighbors fetch from it, then storehouses collect the rest. When the yard is full, the building stops and shows a sign.
 
-**Tapping** a production building speeds it up for a short while. Holding the finger down does the same as tapping fast.
+**Tapping** a production building (farm, mill, bakery) speeds it up for a short while. Storehouses cannot be sped up. Holding the finger down does the same as tapping fast.
 
 **No cap on time away.** Production runs however long the app was closed. Nothing breaks:
 - Goods stop by themselves when the store is full.
 - Renown depends on residents, and no houses are built while the player is away. Waiting alone brings no large gain.
 - Gold keeps coming in, but prices rise so fast that a long absence buys only a few more levels. The simulated player of the economy tests must confirm this.
-
-## Proposals
 
 **Show the balance, not just the stock.** For each good the player sees "made per minute" against "used per minute", with one clear mark on the bottleneck.
 

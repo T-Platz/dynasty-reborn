@@ -52,7 +52,7 @@ Everybody else builds on this. It contains types and numbers, no rules.
 
 **Do**
 - Put the types of the [contract](../architecture.md) for data, island and economy into code, with the same names.
-- Fill the data files with plausible first numbers for the seven buildings, ranges, milestones, yard size, tapping, taxes, needs, land price, starting gold and the share of the price that comes back on removal. Each number gets a short comment that says what it does. Balance comes later (2.15).
+- Fill the data files with plausible first numbers for the seven buildings, ranges, milestones, yard size, tapping, taxes, needs, land price, starting gold and the share of the price that comes back on removal (0.5). Each number gets a short comment that says what it does. Balance comes later (2.15).
 - **Guard test:** the pure parts import neither Three.js nor `game`, `view` or `ui`, and do not use `Date`, `Math.random`, `window`, `document` or storage.
 - **Data test:** every good is made by exactly one building, every ingredient exists, prices grow, and a storehouse adds room for at least 5 minutes of its own collecting.
 - **Vault:** link the data files from the three pages above.
@@ -124,7 +124,7 @@ One helper for every case where several give to several: mills fetch from farms,
 - At the end, no giver with goods left is linked to a taker that still wants some.
 - Equal takers get equal amounts, in whatever order they are listed.
 
-## 2.8 Save format ⚠
+## 2.8 Save format
 
 **Needs** 2.3 · **Files** `src/economy/save.ts`, test · **Read** "What the first version must prepare" in [prestige](../prestige-and-research.md)
 
@@ -186,8 +186,8 @@ The heart of the game.
 - `newRun(island)`: claimed start area, starting gold, no buildings.
 - `act(island, run, action)` for building, moving, removing, upgrading, claiming and tapping. It does everything or nothing, and returns the reason if it does nothing.
 - Upgrading several buildings at once always lifts the lowest level first. "max" spends what the gold allows. A fixed goal is only bought if all of it can be paid.
-- Moving is free and keeps the level. Removing gives back part of what the newest of its kind cost and part of its levels. Goods in its yard are gone.
-- Tapping adds seconds of speed-up, up to a limit. Holding does the same continuously.
+- Moving is free and keeps the level. Removing gives back a share of what the newest of its kind cost and of what its levels cost. The share is a number in the data files. Goods in its yard are gone.
+- Tapping adds seconds of speed-up, up to a limit. Holding does the same continuously. Only farm, mill and bakery can be sped up.
 
 **Done when**
 - Every action has a test for success and for each reason against it. After a refusal the run is unchanged.

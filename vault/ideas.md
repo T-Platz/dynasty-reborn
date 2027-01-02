@@ -8,3 +8,4 @@ Not planned. Collected so that nothing gets lost.
 - Seasons or time of day as pure atmosphere.
 - Short goals from residents that fit into one session.
 - Decorations without effect: trees, fountains, flower beds.
+- Turning the view. Wanted by the owner; planned right after the first version.

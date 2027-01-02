@@ -21,7 +21,7 @@ A single-player mobile browser game in low-poly 3D: a growing medieval island to
 
 ## Workflow
 
-- **Coordinator and subagents:** the first version is cut into items in [vault/plan.md](vault/plan.md). Subagents build them, the main session coordinates, checks and merges. Both follow [vault/plan/how-we-work.md](vault/plan/how-we-work.md).
+- **Coordinator and subagents:** the first version is cut into items in [vault/plan.md](vault/plan.md). Subagents build and review them, the main session coordinates and merges. All follow [vault/plan/how-we-work.md](vault/plan/how-we-work.md).
 - For a new step, show a short plan and wait for an OK. Merging to `main` publishes the game and needs an OK each time.
 - Test the local build. Use the published page only for a last look after a merge.
 - Before every commit: `npm test`, `npm run build`, `npm run shot`, and look at the picture.
