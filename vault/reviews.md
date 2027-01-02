@@ -29,3 +29,10 @@ The final feedback for every accepted item, newest step last. "Later" lists what
 
 - **Good:** fair by construction, no matter in which order things are listed. Microseconds per call. The tests noticed all 14 deliberate mistakes.
 - **Done while merging:** an endless wish no longer hangs the function.
+
+## Art: icon set
+
+20 sketches, 5 proposals, 1 result. Accepted by the coordinator.
+
+- **Good:** one family, recognizable at 24 points on all three backgrounds.
+- **Later:** the town is busy at small size, the ears of the field look a little like feathers, and the clock on "not collected" could be read as a timer.

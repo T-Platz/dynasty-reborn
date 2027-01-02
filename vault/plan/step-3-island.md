@@ -67,7 +67,7 @@ The look of all menus, and the parts they are made of.
 - **Top, only for reading:** gold with gain per minute, residents, bread.
 - **Bottom, for the thumb:** Build, Land, Town, Menu.
 - A sheet that slides up from the bottom, for all panels. It closes by swiping down or tapping the map, and always leaves the upper half of the map visible.
-- Buttons, switches and bars as small building blocks. Our own simple icons for goods, buildings and signs as SVG.
+- Buttons, switches and bars as small building blocks. The icons are ready in `src/ui/icons/`; `icons.ts` offers them by name.
 - `format.ts`: short numbers (1.2K, 3.4M and so on without end) and times ("3 h 20 min").
 - `texts.ts` with one section for each panel of this step, so that others can fill theirs without conflicts.
 

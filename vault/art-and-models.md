@@ -33,6 +33,14 @@ What follows from this:
 
 Every building stands on one hex, see [buildings.md](buildings.md). The models have roughly square bases and leave about 40% of the tile free, so each building type needs a small surrounding of simple shapes. House tiles need several steps of density. The look may lean toward a board game.
 
+## Icons
+
+26 icons for goods, buildings, signs and buttons, made in the three art rounds on 2027-01-02. One SVG file each in [src/ui/icons](../src/ui/icons).
+
+- **Style:** painted wood in large facets, light from the top left, one dark timber outline, a thin cream rim. The rim makes them work on cream, on dark timber and on grass.
+- **Signs carry one badge:** red X means something is missing, a golden clock means goods are waiting, a green check means full and fine.
+- New icons follow the same rules: 48 units wide, outline 2.5 units, colors from the same palette.
+
 ## Also in the library
 
 medieval-harbor-port, medieval-gold-mine, medieval-fantasy-inn, medieval-horse-stable, medieval-bell-tower, low-poly-open-barn, low-poly-woolly-sheep, wooden-waterwheel, stone-altar, stone-pedestal-column (the last two could become shrines). There is no ordinary house, road, rock or bakery.
