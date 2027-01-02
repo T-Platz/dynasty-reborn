@@ -38,7 +38,7 @@ The commit is the newest one on the working branch. New worktrees start from `ma
 - **The contract is fixed.** If it is wrong, report why. Do not work around it.
 - **New packages** only if the item names them.
 - **Rules of the economy:** write the tests first. **Visible things:** build a demo page and look at your own pictures critically, as a player would.
-- **Keep tests fast.** All tests together take less than 20 seconds. Run long comparisons in full once, for your report, and with fewer cases every day.
+- **Keep tests fast.** All tests together take less than 20 seconds. Run long comparisons in full once, for your report, and with fewer cases every day. If a test measures time, let it take the fastest of several runs: other agents keep the machine busy.
 - **Write simple code.** Short files, clear names, comments only where the reason is not obvious. No options that nobody asked for.
 - **All names, texts and art are our own.** No names of AI models in code or texts.
 - **Before you commit:** `npm test`, `npm run build`, `npm run check` and `npm run shot`, all without errors.
