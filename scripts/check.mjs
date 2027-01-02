@@ -64,7 +64,8 @@ async function run(check) {
   clearTimeout(timer);
   over = true;
   for (const opening of phones) {
-    const phone = await opening.catch(() => null);   // why it did not open is the check's error
+    // Without `await`, the check does not see why a phone did not open.
+    const phone = await opening.catch(error => void check.problems.push(message(error)));
     if (phone) check.problems.unshift(...await phone.close());
   }
   check.seconds = ((Date.now() - began) / 1000).toFixed(1);
@@ -81,6 +82,6 @@ await Promise.all(Array.from({ length: availableParallelism() }, async () => {
 // The process ends by itself when nothing is left to do. Something left behind must not keep it open.
 // If no check has failed, that is a failure of its own. Otherwise it is most likely what the failed one left.
 setTimeout(() => {
-  if (checks.every(check => !check.problems.length)) elsewhere.problems.push("something was still running 5 s after the last check: is an await missing?");
+  if (checks.every(check => !check.problems.length)) elsewhere.problems.push("something was still running 5 s after the last check: is an await missing, or a timer not cleared?");
   process.exit();
 }, 5000).unref();

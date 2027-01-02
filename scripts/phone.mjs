@@ -11,14 +11,15 @@
 //
 // Fingers. Points are { x, y } on the screen, times are milliseconds (with their defaults):
 //   phone.tap(at)
-//   phone.hold(at, ms = 600)
+//   phone.hold(at, ms = 600)                     at least this long for the page, however busy it is
 //   phone.drag(from, to, ms = 300)
 //   phone.pinch(at, fromGap, toGap, ms = 300)    two fingers side by side around `at`, this far apart
 //   phone.doubleTapDrag(from, to, ms = 300)      taps, touches again and drags with that finger
 //
 // A check is a file checks/name.mjs: `export default async function (open) { const phone = await open({ mode }); }`.
 // `open` is openPhone. The runner adds --live and closes the phones. A check fails if it throws (for example
-// with node:assert), takes more than a minute or one of its phones has a problem. Await every call.
+// with node:assert), takes more than a minute or one of its phones has a problem. Await every call and clear every
+// timer: what still runs 5 s after the last check, a forgotten `await` or a timer not cleared, fails the run.
 // `npm run check -- name` runs only the checks with `name` in their file name.
 //
 // PHONE_BROWSER picks the engine. Only chromium works so far: safe areas and fingers use its DevTools protocol.
@@ -128,9 +129,14 @@ export async function openPhone({ mode = "app", path = "", live = false } = {}) 
   const noteForeign = address => foreign(address) && note(address, `request to another server: ${address}`);
   context.on("request", request => noteForeign(request.url()));
   context.on("response", answer => answer.status() >= 400 && note(answer.url(), `${answer.status()} ${answer.url()}`));
-  context.on("requestfailed", request => note(request.url(), `failed: ${request.url()} (${request.failure()?.errorText})`));
+  context.on("requestfailed", request => {
+    // ERR_ABORTED: the page gave the request up itself, for example with an AbortController or by reloading.
+    const why = request.failure()?.errorText;
+    if (why !== "net::ERR_ABORTED") note(request.url(), `failed: ${request.url()} (${why})`);
+  });
   context.on("weberror", event => errors.add(event.error().message));
   context.on("console", message => {
+    if (message.type() === "assert") errors.add(`console.assert failed: ${message.text()}`);
     if (message.type() !== "error") return;
     const address = message.text().startsWith("Failed to load resource") && message.location().url;
     if (address) note(address, `${message.text()} ${address}`);
@@ -193,9 +199,14 @@ export async function openPhone({ mode = "app", path = "", live = false } = {}) 
     send("touchEnd");
     await Promise.all(sent);
   }
-  const hold = (at, ms = 600) => gesture(ms, () => [at], false);
+  // Unlike the others, this waits for the page: a busy one must still see the finger down for the whole time.
+  async function hold(at, ms = 600) {
+    await touch("touchStart", at);
+    await sleep(ms);
+    await touch("touchEnd");
+  }
   const between = (from, to, t) => from + (to - from) * t;
-  const tap = at => hold(at, 50);
+  const tap = at => gesture(50, () => [at], false);
   const drag = (from, to, ms = 300) => gesture(ms, t => [{ x: between(from.x, to.x, t), y: between(from.y, to.y, t) }]);
   const pinch = (at, fromGap, toGap, ms = 300) => gesture(ms, t => {
     const half = between(fromGap, toGap, t) / 2;
