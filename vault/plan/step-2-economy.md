@@ -217,7 +217,7 @@ Everything the screen shows about the economy comes from here. The simulated pla
 
 **Do**
 - Fill the `Overview` of the contract. Numbers per minute are smoothed over `SMOOTHING_SECONDS` so that they do not flicker: `overview` gets the last overview and moves its numbers a step towards the new ones. It keeps no memory of its own.
-- One sign per building, the most important one. Signs and the bottleneck must not flicker either. A full store is no problem and gets a calm sign.
+- One sign per building, the most important one. Signs and the bottleneck must not flicker either. Look at `notCollected` only when a yard is clearly full (`fits` well below `could`): it can hold a speck of rounding. A full store is no problem and gets a calm sign.
 - **The bottleneck,** exactly one:
   1. Residents with a marketplace get too little bread: go back along the chain. If goods stay behind in yards, it is *collecting*. If the producers lack an ingredient, look at that one. Otherwise it is *making* this good.
   2. They are fed, but some houses have no marketplace: *marketplace*.

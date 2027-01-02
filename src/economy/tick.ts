@@ -1,6 +1,7 @@
 /** One second of the economy. The order of the steps and the reasons are in vault/architecture.md. */
 import { BUILDINGS } from "../data/buildings";
 import { GOODS, type Good } from "../data/goods";
+import { STORE_FULL_FROM } from "../data/rules";
 import { findLinks, type Links } from "./links";
 import { baseTax, breadNeed, breadTax, collectingPower, output, residents, speed, storeRoom, yardSize } from "./rates";
 import { share } from "./share";
@@ -90,7 +91,7 @@ export interface ProducerFlow {
   got: number;
   /**
    * What stayed in the yard, under the reason whose removal would help. Never both at once, and both 0 without a storehouse in range.
-   * `noRoom`: the store is full or settles just below its limit, and more collecting power would only fill it sooner.
+   * `noRoom`: the store is as good as full (`STORE_FULL_FROM`), and more collecting power would only fill it sooner.
    * `notCollected`: the storehouses in range cannot carry more.
    */
   notCollected: number;
@@ -333,8 +334,7 @@ function collect(run: Run, { storehouses, limits, work }: Ready, flows: Flows): 
   for (const { at, id, good } of collectable) {
     const { yard } = run.buildings[at]!;
     const flow = flows.producers.get(id)!;
-    // Large yards can hold more than even an empty store has room for. Then the storehouses are still what is missing.
-    const storeIsFull = fitting[good] < 1 && run.store[good] > limits[good] / 2;
+    const storeIsFull = run.store[good] > limits[good] * STORE_FULL_FROM;
     flow.noRoom = storeIsFull ? yard : 0;
     flow.notCollected = storeIsFull ? 0 : yard;
   }

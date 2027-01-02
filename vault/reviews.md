@@ -67,3 +67,12 @@ Accepted after 3 reviews.
 - **Done while merging:** a test pins three islands, because saves keep only the world and the seed.
 - **Later, if wanted:** two resets look almost the same. 11% of the tiles differ on average, mostly single ones, and never in the start area. See [ideas](ideas.md).
 - **Later:** if the data of a new world breaks a rule, the error does not say which one. The first island after the start took up to 51 ms on a busy machine.
+
+## 2.10 One second of the economy: 9/10
+
+Accepted after 2 reviews.
+
+- **Good:** a slow second version, written from the vault alone, agrees within 0.0000000014 in 400 random towns. Nothing falls below zero, and no goods appear or vanish. 10,000 seconds with 50 buildings take 0.05 seconds.
+- **Round 1 (7/10):** a full store was reported as "not collected", which would have made players build useless storehouses.
+- **Done while merging:** the reviewer's simpler rule. From 90% on, the store counts as full, which the player can see on the bar. The number is in the data files.
+- **Good to know:** `got` can exceed `wanted` by a speck of rounding.

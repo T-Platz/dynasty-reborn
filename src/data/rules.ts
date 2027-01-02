@@ -31,6 +31,9 @@ export const RANGES = {
 /** A yard holds what its building makes in this many seconds. */
 export const YARD_SECONDS = 60;
 
+/** From this share of its limit on, the store counts as full for a good when the game says why goods stay in a yard. */
+export const STORE_FULL_FROM = 0.9;
+
 /** Speeding up a producer by touch. */
 export const BOOST = {
   /** How many times faster it works meanwhile. */

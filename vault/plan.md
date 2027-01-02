@@ -40,7 +40,7 @@ Status: open, in work, done. Items marked with ⚠ are very complex: Opus builds
 | 2.7 Fair sharing | 2.3 | done |
 | 2.8 Save format | 2.3 | done |
 | 2.9 Island from a world and a seed | 2.1, 2.3 | done |
-| 2.10 One second of the economy ⚠ | 2.4, 2.5, 2.7 | in work |
+| 2.10 One second of the economy ⚠ | 2.4, 2.5, 2.7 | done |
 | 2.11 Everything the player can do | 2.4, 2.6 | done |
 | 2.12 Time away ⚠ | 2.10 | open |
 | 2.13 Overview for the screen | 2.10 | open |
