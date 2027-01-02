@@ -164,19 +164,29 @@ Wherever several give to several, `share` splits fairly: in rounds, each giver o
 Playing every second of a long absence would take too long, so `advance` jumps:
 
 1. Play one minute, second by second, and note how much every stock, every yard and the gold changed.
-2. If two minutes in a row changed everything by the same amount, jump ahead: as many whole minutes as fit before the next turning point, minus one. Turning points are:
+2. Compare it with the minute before and jump ahead: as many whole minutes as fit before the next turning point, minus one, but only as far as the pace can be trusted. Turning points are:
    - A stock or a yard runs empty, reaches its limit or falls back below it.
    - The store has less room left for a good than what waits of it in the yards.
    - A speed-up from tapping ends.
 3. Go on until the time is used up. Play the last seconds singly.
-4. A few towns never settle exactly. After 1,500 played minutes, take the average of half an hour, jump to the next point where a stock runs empty or full, at most 8 times, and then to the end.
 
-**"The same amount" has to be strict:** up to one billionth of the limit. An overloaded storehouse takes the same part of every yard, so a yard nears its balance more and more slowly. What is left of that movement is tiny, but a jump stretches it over months.
+**How far the pace can be trusted** follows from how much it bent between the two minutes. If it goes on bending like that, a jump may be off by a millionth of the limit, and nothing may overshoot the point where it comes to rest. A steady town bends only by rounding and jumps to its next turning point at once.
 
-**Tried with throwaway code,** before planning and again with the finished `tick`: a whole year away takes well below a second. Compared with playing every second for 8 hours, none of 300 random towns was off by more than 0.1%. Traps that showed up:
+**Some towns hardly ever settle,** mostly those with very uneven levels: an overloaded storehouse takes the same part of every yard, so a yard nears its balance more and more slowly and can drift for weeks. So the allowed error doubles with every 40 minutes that had to be played. Such a town gets a slightly rougher result instead of endless work, and every absence comes to an end.
+
+**Fractions of a second** stay in `run.seconds` and count as soon as they have become a whole second. So many short absences lose nothing.
+
+**Measured:**
+- 8 hours in 681 random towns, a quarter of them with levels up to 1,500: gold is off by less than 0.01%, each stock by less than 0.1% of its limit.
+- A year takes at most 0.7 seconds in 600 such towns with 20 to 200 buildings, and 0.3 seconds in 300 towns with levels up to 20. Half of them need less than 0.05 seconds. A phone is 2 to 3 times slower.
+- Known weakness: if a slow drift turns the whole town around after many days, the moment is not met exactly. The worst town found, with 139 buildings and levels up to 1,500, was 18% off in gold after 10 days. Seven other difficult towns stayed below 0.001% in gold and 0.2% in stocks.
+
+Traps that showed up:
 - Yards must take part in the jump.
 - A yard that fills very slowly is not a reason to keep waiting.
+- A small yard counts as much as a large one. Comparing it with all yards of its good was faster, but put a stock off by 0.4% after 8 hours.
 - Speed-ups that end and limits that shrank below the stock are turning points too. Without them, half of the towns were wrong, with gold off by up to 47%.
+- "Two minutes changed the same, so jump" is not enough. Even a difference of a billionth is stretched over months. With averages over half an hour for towns that do not settle, gold was off by up to 50% after two weeks.
 
 ## How a tap travels
 
