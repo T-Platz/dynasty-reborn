@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>From finger to tile</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #2e86a9; }
+      body { font: 600 18px/1.35 system-ui, sans-serif; color: #fff8ea; user-select: none; -webkit-user-select: none; }
+      p {
+        position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 12px; right: 12px; margin: 0;
+        padding: 8px 14px; border-radius: 12px; background: #2b1d12d9; pointer-events: none; white-space: pre-line;
+      }
+      footer {
+        position: fixed; bottom: calc(env(safe-area-inset-bottom) + 8px); left: 8px; right: 8px; display: grid; gap: 6px;
+        touch-action: manipulation;
+      }
+      nav { display: flex; gap: 6px; }
+      nav[hidden] { display: none; }
+      button {
+        flex: 1; min-height: 50px; padding: 0 2px; border: 0; border-radius: 12px; background: #2b1d12; color: #fff8ea;
+        font: 600 16px system-ui, sans-serif; touch-action: manipulation;
+      }
+      button[aria-pressed="true"] { background: #8c2f39; }
+      button:disabled { opacity: 0.5; }
+    </style>
+  </head>
+  <body>
+    <p></p>
+    <footer>
+      <nav id="layers"></nav>
+      <nav id="look"><button id="claim">Claim land (second mode)</button></nav>
+      <nav id="claiming" hidden><button id="done">Done</button><button id="confirm" disabled>Claim this tile</button></nav>
+    </footer>
+    <script type="module" src="./pick.ts"></script>
+  </body>
+</html>
