@@ -115,3 +115,11 @@ Accepted after 2 reviews.
 - **Good:** the right tile for 107,999 of 108,000 points against rays through the real mesh, in 6 microseconds each. The marks say by themselves what they mean, and differ without color.
 - **Improved after the review:** a tap on a tall building means this building, not the tile behind it. "In range" is a calm light area with dots instead of gray stripes. Island, picking and marks share one description of a tile's shape (`shape.ts`).
 - **Later:** trees hide part of the frame around claimable forest tiles, and the real trees of step 4 may hide more.
+
+## 3.7 Buildings in 3D, simple: 9/10
+
+Accepted after 2 reviews.
+
+- **Good:** all seven buildings recognized without labels, at 6 and at 14 tiles across. 200 buildings in 20 draw calls, shadows included, and a new one takes 0.2 milliseconds. Touching fields look like one large field.
+- **Round 1 (7/10):** fields on hills did not know their farm and hung over the slope. Short strips of fields looked like dog bones.
+- **Later:** the front of the farm is crowded, the two sheep melt into one white lump. Nearly half of the neighboring fields on hills stay apart, because the ground between them is not level.

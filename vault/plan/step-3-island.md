@@ -198,6 +198,7 @@ Until now every part lived on its own demo page. From here on there is one real 
 - Order of things: `createPicker(island, () => camera, standing)` gives `land` and `heightAt` to the camera; gestures go to `camera.handle`, then to `modes.gesture`. After `show()` the page has to draw once, because the camera knows nothing of marks.
 - `standing` tells the height and radius of the building on a tile, so that a tap on a roof means this building and not the tile behind it. Good values are in `pick.ts`. A building that is only shown as a ghost does not count.
 - After loading or a new start, create the buildings anew. Otherwise the whole town bounces.
+- Buildings: `show(run.buildings)` on `town`, `setRunning(overview.buildings)` every second, `update(seconds)` every frame. It says whether something moves.
 
 **Done when**
 - The check loads a town, drags, zooms, opens each panel by touch, and finds the town again after reloading the page.
@@ -237,6 +238,7 @@ Until now every part lived on its own demo page. From here on there is one real 
 **Known from earlier items**
 - The row of buildings belongs into `frame.tray`. `demos/frame.html?row` shows its look.
 - For a building that is being moved, `fits` and `fittingTiles` take its id.
+- `ghost(type, hex, { fits, moving })` shows the building beforehand. Call it again after the town has changed. Look whether the preview can still be told from a finished building, together with the mark "chosen".
 
 **Done when**
 - The check builds all seven types and moves one, by touch only.
