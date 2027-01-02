@@ -54,6 +54,7 @@ function building(): Panel {
   const why = createNotice();
   const upgrade = createButton({ label: "Upgrade", icon: "upgrade", look: "main", onTap: () => { gold -= 900; tick(); } });
   upgrade.setDetail("4.8 more bread a minute");
+  upgrade.element.dataset.hold = "";
   const move = createButton({ label: "Move", icon: "move", onTap: () => {} });
   const remove = createButton({ label: "Remove", icon: "remove", onTap: () => {} });
   return {
@@ -128,6 +129,7 @@ function row(): HTMLElement {
   const types = Object.keys(BUILDINGS) as BuildingType[];
   const tiles = types.map((type, index) => {
     const tile = createButton({ label: TEXTS.buildings[type], icon: type, look: "tile", onTap: () => choose(index) });
+    // The mill is far too expensive, so that its tile has the longest number to show.
     tile.setPrice(BUILDINGS[type].price.first * (index === 2 ? 900 : 1), index === 3 ? 10 : 1234);
     if (index < 3) tile.setBadge(String(index * 5 + 1));
     return tile;
@@ -173,6 +175,22 @@ if (query.has("parts")) {
   body.scrollTop = at === "end" ? body.scrollHeight : at === "middle" ? 300 : 0;
 }
 if (query.has("row")) showRow();
+if (query.has("dear")) {
+  showRow();
+  document.querySelector<HTMLElement>(".button.tile.short")!.click();
+}
+// After the sheet has slid up, so that the menu finds its button.
+if (query.has("popup")) {
+  frame.sheet.open(building());
+  setTimeout(() => {
+    const choices = ["Level 25", "Level 50", "Max"].map((label, index) => {
+      const choice = createButton({ label, onTap: () => {} });
+      choice.setPrice(900 * (index + 2) ** 3, gold);
+      return choice.element;
+    });
+    frame.popup(h("div", "stack", ...choices), document.querySelector(".button.main")!);
+  }, 400);
+}
 if (query.has("mode")) showMode();
 if (query.has("card")) showCard();
 

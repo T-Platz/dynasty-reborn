@@ -17,6 +17,15 @@
  *
  * `frame.tray` is the place just above the buttons for what must leave the map free, such as the bar of a mode
  * or a card: `frame.tray.replaceChildren(h("div", "board", …))`, and `replaceChildren()` takes it away again.
+ *
+ * `frame.popup` is for the small menu of a long press, above the button that is held:
+ *
+ *   button.element.dataset.hold = "";                    // the sheet keeps still under a sliding finger
+ *   const remove = frame.popup(menu, button.element);    // when the press has lasted long enough
+ *   remove();                                            // also in the panel's `closed()`
+ *
+ * The menu looks like the rest of the UI and a tap on it does not close the sheet. The finger that holds the
+ * button stays with the button: find the choice under it with `document.elementFromPoint`.
  */
 import { TEXTS } from "../data/texts";
 import type { Overview } from "../economy/types";
@@ -35,6 +44,8 @@ export interface Frame {
   tray: HTMLElement;
   /** Shows the numbers at the top. */
   update(gold: number, overview: Overview): void;
+  /** Shows `menu` above `anchor`, over everything. Returns what takes it away again. */
+  popup(menu: HTMLElement, anchor: Element): () => void;
   /** Marks the button of the mode that is on, or none. */
   mark(button: FrameButton | null): void;
   /** Less motion: nothing slides or shakes. The phone's own setting does the same. */
@@ -85,6 +96,16 @@ export function createFrame(parent: HTMLElement, taps: Record<FrameButton, () =>
       setText(residents, formatNumber(overview.residents.all));
       setText(bread, formatNumber(stock));
       fill.style.width = `${limit > 0 ? Math.min(stock / limit, 1) * 100 : 0}%`;
+    },
+    popup(menu, anchor) {
+      menu.classList.add("popup", "board");
+      ui.append(menu);
+      const own = ui.getBoundingClientRect();
+      const at = anchor.getBoundingClientRect();
+      const left = at.left + at.width / 2 - menu.offsetWidth / 2;
+      menu.style.left = `${Math.max(10, Math.min(left, own.width - menu.offsetWidth - 10))}px`;
+      menu.style.bottom = `${own.bottom - at.top + 8}px`;
+      return () => menu.remove();
     },
     mark(button) {
       for (const [key, element] of buttons) element.setAttribute("aria-current", String(key === button));

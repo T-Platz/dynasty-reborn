@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { formatNumber, formatPercent, formatPrice, formatRate, formatTime } from "./format";
 
+/** What a short number means. */
+const size = (text: string): number => {
+  const [, digits, unit] = /^([\d.]+)(.*)$/.exec(text)!;
+  const step = ["", "K", "M", "B", "T", "aa"].indexOf(unit!);
+  return Number(`${digits}e${3 * step}`);
+};
+
 describe("numbers", () => {
   it("are whole below 1000 and short from there", () => {
     const cases: [number, string][] = [
@@ -17,7 +24,7 @@ describe("numbers", () => {
     expect(formatNumber(Infinity)).toBe("∞");
     expect(formatNumber(Number.MAX_VALUE)).toMatch(/^\d{1,3}(\.\d)?[a-z]{2}$/);
     for (let exponent = 3; exponent <= 300; exponent++) {
-      expect(formatNumber(10 ** exponent), `1e${exponent}`).toMatch(/^(1\.0|10\.0|100)([KMBT]|[a-z]{2})$/);
+      expect(formatNumber(Number(`1e${exponent}`)), `1e${exponent}`).toMatch(/^(1\.0|10\.0|100)([KMBT]|[a-z]{2})$/);
     }
   });
 
@@ -29,11 +36,27 @@ describe("numbers", () => {
     for (const [price, text] of cases) expect(formatPrice(price), String(price)).toBe(text);
   });
 
+  it("never show enough gold for a price that is not reached", () => {
+    // The closest number below a price, and prices that a computer gets to by multiplying.
+    const below = (x: number) => x - x * Number.EPSILON;
+    const prices = [1, 20, 900, 1000, 1100, 8200, 99_900, 1e6, 3.4e9, 1e15, 20 * 1.5 ** 13, 40 * 1.12 ** 60];
+    for (let price = 7; price < 1e14; price *= 1.0917) prices.push(price, Math.round(price));
+    for (const price of prices) {
+      const gold = below(price);
+      expect(gold).toBeLessThan(price);
+      expect(size(formatNumber(gold)), `${gold} of ${price}`).toBeLessThan(size(formatPrice(price)));
+      expect(size(formatNumber(price)), String(price)).toBeLessThanOrEqual(price);
+      expect(size(formatPrice(gold)), String(gold)).toBeGreaterThanOrEqual(gold);
+    }
+    expect(formatNumber(899.9999999999999)).toBe("899");
+    expect(formatPrice(900)).toBe("900");
+  });
+
+  it("show no minus before nothing", () => {
+    expect([formatNumber(-0.4), formatNumber(-0), formatRate(-0.04), formatRate(-1)]).toEqual(["0", "0", "0", "-1.0"]);
+  });
+
   it("never reach 1000 of a unit, and grow with the value", () => {
-    const size = (text: string) => {
-      const [, digits, unit] = /^([\d.]+)(.*)$/.exec(text)!;
-      return Number(digits) * 1000 ** ["", "K", "M", "B", "T"].indexOf(unit!);
-    };
     for (const format of [formatNumber, formatPrice]) {
       let last = 0;
       for (let value = 1; value < 5e14; value *= 1.0137) {

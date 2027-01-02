@@ -47,6 +47,7 @@ The menus look like the buildings: cream plaster in a frame of dark timber, wine
 
 - **Type:** titles, buttons and numbers in [Grenze](https://github.com/Omnibus-Type/Grenze), 600 only, by Omnibus-Type under the [SIL Open Font License](../src/ui/fonts/LICENSE-grenze.txt). It has a medieval touch, stays readable and its digits can have equal width. The file is the Latin subset of about 16 kilobytes. Sentences are in Charter, which every iPhone has.
 - **Why a font file:** the titles carry most of the character, and no font of the iPhone does this.
+- **While it loads** a serif of the iPhone stands in (`font-display: swap`), so that no label is ever blank. The file comes with the game, so this lasts a moment at most; a preload could shorten it.
 - **Parts:** how a panel is made from them is shown at the top of [sheet.ts](../src/ui/sheet.ts), and all of them in `demos/frame.html`.
 
 ## Also in the library

@@ -60,8 +60,11 @@ export function createButton({ label, icon: name, look = "plain", onTap }: Butto
   const amount = h("span");
   const price = h("span", "button-price", word, icon("gold"), amount);
   const badge = h("span", "button-badge");
+  const words = h("span", "button-words", title, detail);
   if (name) element.append(icon(name));
-  element.append(h("span", "button-words", title, detail), price, badge);
+  element.append(words, price, badge);
+  // A tile is too narrow for the word beside the number. There it takes the place of the name.
+  if (look === "tile") words.prepend(word);
   detail.hidden = price.hidden = badge.hidden = word.hidden = true;
   price.setAttribute("aria-live", "polite");
 

@@ -2,6 +2,7 @@
  * The look of all menus: half-timbering, as on the buildings of the game. Cream plaster between dark timber,
  * wine red for the one thing to do. Buttons are thick tiles that go down when pressed.
  * Text is at least 16px, numbers that change at least 18px, buttons at least 48px.
+ * The sheet is tight: in a Safari tab a panel has about 280px before it scrolls.
  */
 
 /* Grenze by Omnibus-Type, SIL Open Font License 1.1, see fonts/LICENSE-grenze.txt. Only this one weight. */
@@ -9,7 +10,8 @@
   font-family: "Grenze";
   src: url("./fonts/grenze-600.woff2") format("woff2");
   font-weight: 600;
-  font-display: block;
+  /* Never blank: a serif of the iPhone stands in for the moment until the file is there. */
+  font-display: swap;
 }
 
 .ui {
@@ -23,6 +25,8 @@
   --wine: #8e2f3a;
   --wine-dark: #5e1c26;
   --straw: #e9c46a;
+  --amber: #a5680c;
+  --leaf-fill: #55752a;
   --leaf: #47661f;
   --display: "Grenze", "Iowan Old Style", Georgia, serif;
   --text: Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif;
@@ -38,7 +42,7 @@
   justify-content: space-between;
   pointer-events: none;
   color: var(--timber);
-  font: 17px/1.35 var(--text);
+  font: 18px/1.3 var(--text);
   font-variant-numeric: lining-nums tabular-nums;
   font-synthesis: none;
   text-align: left;
@@ -69,7 +73,7 @@
 .icon svg { display: block; width: 100%; height: 100%; }
 
 .number, h2, .top-number, .top-gain, .top-word { font-family: var(--display); font-weight: 600; }
-.number { font-size: 21px; white-space: nowrap; }
+.number { font-size: 20px; white-space: nowrap; }
 
 /* A board of plaster in a timber frame. */
 .board {
@@ -154,12 +158,12 @@
 .sheet.pulled { transition: none; }
 .sheet-beam {
   flex: none;
-  height: 16px;
+  height: 12px;
   border-radius: 14px 14px 0 0;
   background:
     linear-gradient(var(--timber-light), var(--timber-light)) center / 48px 4px no-repeat,
-    radial-gradient(circle at 20px 50%, var(--straw) 3.5px, transparent 4.5px),
-    radial-gradient(circle at calc(100% - 20px) 50%, var(--straw) 3.5px, transparent 4.5px),
+    radial-gradient(circle at 20px 50%, var(--straw) 3px, transparent 4px),
+    radial-gradient(circle at calc(100% - 20px) 50%, var(--straw) 3px, transparent 4px),
     var(--timber-dark);
   touch-action: none;
 }
@@ -168,12 +172,12 @@
   flex: none;
   align-items: center;
   gap: 10px;
-  padding: 3px var(--right) 3px max(var(--left), 14px);
+  padding: 0 var(--right) 0 max(var(--left), 14px);
   border-bottom: 2px solid var(--parchment);
   touch-action: none;
 }
-.sheet header > .icon { width: 38px; height: 38px; }
-.sheet h2 { flex: 1; min-width: 0; }
+.sheet header > .icon { width: 34px; height: 34px; }
+.sheet h2 { flex: 1; min-width: 0; font-size: 26px; }
 .ui .sheet-close {
   display: grid;
   flex: none;
@@ -185,14 +189,14 @@
   border: 0;
   border-radius: 8px;
 }
-.sheet-close .icon { width: 30px; height: 30px; }
+.sheet-close .icon { width: 28px; height: 28px; }
 .ui .sheet-close:active { background: var(--parchment); }
 .sheet-body {
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 10px max(var(--right), 14px) max(env(safe-area-inset-bottom), 12px) max(var(--left), 14px);
+  padding: 6px max(var(--right), 14px) max(env(safe-area-inset-bottom), 10px) max(var(--left), 14px);
   /* A shade at an edge shows that there is more beyond it. */
   background:
     linear-gradient(var(--cream) 40%, transparent) top / 100% 30px no-repeat local,
@@ -202,11 +206,14 @@
   -webkit-overflow-scrolling: touch;
 }
 
+/* The menu of a long press, placed by frame.popup. */
+.popup { position: absolute; max-width: calc(100% - 20px); padding: 8px; pointer-events: auto; }
+
 /* Parts. */
-.stack { display: flex; flex-direction: column; gap: 8px; }
+.stack { display: flex; flex-direction: column; gap: 6px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.fact { padding-bottom: 2px; border-bottom: 2px dotted var(--parchment); }
+.fact { line-height: 1.2; border-bottom: 2px dotted var(--parchment); }
 
 .ui .button, .ui .switch {
   position: relative;
@@ -218,7 +225,7 @@
   text-align: left;
 }
 .ui .button {
-  padding: 7px 12px;
+  padding: 5px 12px;
   background: var(--paper);
   border: 2px solid var(--timber);
   border-radius: 8px;
@@ -242,7 +249,7 @@
 .button.short > .icon { filter: saturate(0.35); }
 .button-words { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .button-label { font-size: 20px; }
-.button-detail { font: 16px/1.3 var(--text); }
+.button-detail { font: 18px/1.2 var(--text); }
 .button-price {
   display: flex;
   flex: none;
@@ -274,23 +281,26 @@
 }
 
 /* A row of upright tiles that scrolls sideways. */
-.row { display: flex; gap: 10px; overflow-x: auto; padding: 8px 8px 6px 3px; scrollbar-width: none; touch-action: pan-x pan-y; }
+.row { display: flex; gap: 6px; overflow-x: auto; padding: 8px 6px 6px 3px; scrollbar-width: none; touch-action: pan-x pan-y; }
 .row::-webkit-scrollbar { display: none; }
+/* A row alone on a board runs to its right edge, so that one sees that it goes on. */
+.tray > .board:has(> .row:only-child) { padding: 2px 0 2px 4px; }
 .ui .button.tile {
   flex: none;
   flex-direction: column;
   justify-content: center;
   gap: 2px;
-  width: 92px;
-  padding: 8px 2px 6px;
+  width: 81px;
+  padding: 8px 0 6px;
   text-align: center;
 }
 .button.tile .icon { width: 48px; height: 48px; }
 .button.tile .button-words { flex: none; max-width: 100%; }
-.button.tile .button-label { font-size: 17px; }
+.button.tile .button-label { font-size: 16px; letter-spacing: -0.01em; }
+.button.tile .button-need { font-size: 18px; color: var(--wine); }
+.button.tile.saying .button-label { display: none; }
 .ui .button.tile .button-price .icon { width: 20px; height: 20px; }
 .button.tile .button-price { font-size: 19px; gap: 3px; }
-.button.tile .button-need { font-size: 17px; }
 
 .ui .switch { padding: 4px 0; background: none; border: 0; }
 .switch-track {
@@ -317,7 +327,7 @@
 .bar-track {
   position: relative;
   height: 16px;
-  background: var(--parchment);
+  background: var(--paper);
   border: 2px solid var(--timber);
   border-radius: 5px;
 }
@@ -326,11 +336,11 @@
   display: block;
   width: 0;
   height: 100%;
-  background: var(--straw);
+  background: var(--amber);
   border-radius: 2px;
   transition: width 0.3s;
 }
-.leaf .bar-fill { background: #7d9c45; }
+.leaf .bar-fill { background: var(--leaf-fill); }
 .wine .bar-fill { background: var(--wine); }
 .bar-mark {
   position: absolute;
@@ -343,7 +353,7 @@
   box-shadow: 0 0 0 1.5px var(--paper);
 }
 
-.notice { display: flex; align-items: center; gap: 12px; padding: 7px 12px; background: var(--parchment); border-radius: 8px; }
+.notice { display: flex; align-items: center; gap: 12px; padding: 5px 12px; line-height: 1.25; background: var(--parchment); border-radius: 8px; }
 .notice .icon { width: 38px; height: 38px; }
 .notice p { flex: 1; }
 
