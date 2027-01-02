@@ -60,3 +60,10 @@ Accepted after 3 reviews.
 - **Rounds 1 and 2 (7/10 each):** a mistake in one check could end the whole run, and a long press arrived as a tap on a busy page.
 - **Good to know:** one shared browser for all checks was measured and is half as fast. On a busy page a hold lasts longer than asked.
 - **Later:** installed mode has no `display-mode: standalone`, which matters for the install hint in step 5. A long press here cannot prove that an iPhone shows no system menu.
+
+## 2.9 Island from a world and a seed: 8/10
+
+- **Good:** every rule holds for 500 seeds. A real island with tongues of land, bays and clear regions, and only exact arithmetic, so every browser makes the same one. A second world needs only data.
+- **Done while merging:** a test pins three islands, because saves keep only the world and the seed.
+- **Later, if wanted:** two resets look almost the same. 11% of the tiles differ on average, mostly single ones, and never in the start area. See [ideas](ideas.md).
+- **Later:** if the data of a new world breaks a rule, the error does not say which one. The first island after the start took up to 51 ms on a busy machine.

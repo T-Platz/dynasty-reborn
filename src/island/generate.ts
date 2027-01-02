@@ -185,7 +185,7 @@ function vary(places: Place[], drawing: Drawing, done: Set<number>, seed: number
 
   const size = drawing.filter(Boolean).length;
   const differ = 1 - ISLAND.sharedBySeeds;
-  // A seed may change this many places, so that two seeds differ in no more than `differ` of their tiles.
+  // Number of moves. Each changes two places, and two seeds together differ in no more than `differ` of their tiles.
   const wanted = Math.floor((size * differ) / (2 + differ) / 2);
   const key = seedKey(seed);
   let draws = 0;

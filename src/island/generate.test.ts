@@ -136,3 +136,16 @@ describe.each([...WORLDS, MADE_UP])("islands of the world $id", world => {
     expect(times[Math.floor(times.length / 2)]).toBeLessThan(MILLISECONDS);
   });
 });
+
+// Saves keep only the world and the seed. Once the game is published, a failure here means that towns stand on a changed island:
+// undo the change, or give it a world of its own. Never just copy the new numbers.
+it("never changes the islands of saved games", () => {
+  const print = (seed: number) => {
+    const { tiles, start } = generateIsland(WORLDS.find(({ id }) => id === "green")!, seed);
+    const text = [...tiles.values()].map(({ hex, height, cover }) => `${hexKey(hex)} ${height} ${cover}`).sort().join();
+    let hash = 0;
+    for (const sign of text + start.map(hexKey).sort().join()) hash = (Math.imul(hash, 31) + sign.charCodeAt(0)) >>> 0;
+    return hash;
+  };
+  expect([1, 42, -7].map(print)).toEqual([3078716543, 1475011818, 1658395941]);
+});
