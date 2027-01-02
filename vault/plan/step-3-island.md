@@ -189,6 +189,7 @@ Until now every part lived on its own demo page. From here on there is one real 
 - `main.ts` starts a new town or the saved one, draws it and opens the panels: "Town" the town panel, a tap on a building its panel, a return the welcome card.
 - For 3.12 to 3.16 it prepares their files, almost empty but already connected: `src/ui/upgrade-menu.ts`, `build-bar.ts`, `place-mode.ts`, `land-mode.ts`, `look-mode.ts`, `src/view/boost.ts`, `signs.ts`. So none of these items has to touch `main.ts`.
 - With `?test` in the address, the page offers game and view to the checks. So a check can load any town and ask where a tile is on the screen.
+- If the town cannot be kept (`game.storage`), one sentence below the top bar says so and stays: storage blocked or full, or the town goes on in another tab, then with a button "Reload". Nobody may play for an hour and lose it without a warning.
 
 **Known from earlier items**
 - The stage gets `fog: null`, because the camera stands farther away than the fog begins. The sun needs a `shadowRadius` of about 40.
@@ -199,6 +200,7 @@ Until now every part lived on its own demo page. From here on there is one real 
 - `standing` tells the height and radius of the building on a tile, so that a tap on a roof means this building and not the tile behind it. Good values are in `pick.ts`. A building that is only shown as a ghost does not count.
 - After loading or a new start, create the buildings anew. Otherwise the whole town bounces.
 - Buildings: `show(run.buildings)` on `town`, `setRunning(overview.buildings)` every second, `update(seconds)` every frame. It says whether something moves.
+- First subscribe to the events of the game, then call `start()`. `loaded` also means: draw and refresh the top bar. Read `game.run` and `game.overview` anew each time.
 
 **Done when**
 - The check loads a town, drags, zooms, opens each panel by touch, and finds the town again after reloading the page.

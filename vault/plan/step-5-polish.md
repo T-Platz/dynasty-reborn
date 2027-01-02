@@ -15,6 +15,8 @@ New parts are connected with one line in `src/main.ts`.
 - **Save as text:** copy, or hand over to another app. **Load from text:** paste or choose a file. Before loading, it shows what is inside: days played, residents, gold. This also helps when someone pastes two saves at once: the longest one is read.
 - **Start anew:** asks twice and offers to save as text first.
 - Thanks to Quaternius and Kenney, licenses, version number.
+- **Undo:** the game keeps the town that was replaced by loading or starting anew. One button brings it back. A text that could not be read at the start can be copied from here as well.
+- In a tab whose town goes on elsewhere, loading and starting anew are not kept. The menu says so.
 
 **Done when**
 - The check moves a town from one browser to another by text.
