@@ -13,3 +13,8 @@ The final feedback for every accepted item, newest step last. "Later" lists what
 - **Good:** short, follows the data files, agrees with an independent check of 3,000 random towns.
 - **Done while merging:** the tests missed some wrong links, for example only the nearest storehouse being listed. A test was added.
 - **Later:** the marketplace is the only building found by its name, because the data has no property for it.
+
+## 2.6 Where may I build and claim?: 9/10
+
+- **Good:** no difference to an independent check of 5,000 random islands. The map list and the single check share the same code.
+- **Done while merging:** one test for the order of reasons, and `fittingTiles` also works for a building that is being moved.

@@ -118,6 +118,7 @@ describe("fits", () => {
     const full = town(everywhere, [anywhere, at(0, 0)]);
     expect(fits(island, full, onHill, at(0, 0))).toEqual(no("occupied"));
     expect(fits(island, full, toucher, at(0, 0))).toEqual(no("occupied"));
+    expect(fits(island, town([], [anywhere, at(0, 0)]), anywhere, at(0, 0))).toEqual(no("notClaimed"));
   });
 });
 
@@ -126,6 +127,8 @@ describe("moving", () => {
     const run = town(everywhere, [anywhere, at(1, 0)]);
     expect(fits(island, run, anywhere, at(1, 0), 1)).toEqual(yes);
     expect(fits(island, run, anywhere, at(2, 0), 1)).toEqual(yes);
+    expect(keys(fittingTiles(island, run, anywhere, 1))).toContain(hexKey(at(1, 0)));
+    expect(keys(fittingTiles(island, run, anywhere))).not.toContain(hexKey(at(1, 0)));
   });
 
   it("does not count the tile of another building as free", () => {

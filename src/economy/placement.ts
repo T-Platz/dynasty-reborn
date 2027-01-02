@@ -46,9 +46,9 @@ export function fits(island: Island, run: Run, type: BuildingType, hex: Hex, mov
   return checkPlace(island, lookUp(run, moving), type, hex);
 }
 
-/** Every tile where a new building of `type` fits. */
-export function fittingTiles(island: Island, run: Run, type: BuildingType): Hex[] {
-  const town = lookUp(run);
+/** Every tile where a building of `type` fits. `moving` as in `fits`. */
+export function fittingTiles(island: Island, run: Run, type: BuildingType, moving?: number): Hex[] {
+  const town = lookUp(run, moving);
   return run.land.filter(hex => checkPlace(island, town, type, hex).ok);
 }
 

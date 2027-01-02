@@ -67,7 +67,7 @@ effect(level): number;  nextMilestone(level): number;  goals(level): number[];
 buildingPrice(type, owned): number;  levelPrice(type, from, to): number;
 affordableLevels(type, from, gold): number;  landPrice(claimed): number;
 findLinks(buildings): Links;
-fits(island, run, type, hex, moving?): Check;  fittingTiles(island, run, type): Hex[];
+fits(island, run, type, hex, moving?): Check;  fittingTiles(island, run, type, moving?): Hex[];
 claimable(island, run, hex): Check;  claimableTiles(island, run): Hex[];
 share(offers, wants, links, move): void;
 newRun(island): Run;
