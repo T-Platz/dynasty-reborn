@@ -24,6 +24,7 @@ One coordinator plans, checks and merges. Subagents build one item each, and ano
 5. **Accepted:** the coordinator takes another quick look and writes the final feedback into [reviews](../reviews.md).
 6. **Merge** into the working branch, push, set the status in the [plan](../plan.md), remove the worktree.
 7. **After each wave:** check the whole game, not only the new part. **After each step:** show it to the project owner. Nothing goes to `main` without their OK.
+8. **Before a merge to `main`:** run the job [iPhone simulator](../../.github/workflows/iphone.yml) on what will be merged, and wait for green. GitHub offers to start it by hand once the file is on `main`. Until then only a push that changes one of its two files starts it: a re-run checks the same commit again.
 
 ## Message to a builder
 
@@ -39,7 +40,7 @@ The commit is the newest one on the working branch. New worktrees start from `ma
 - **New packages** only if the item names them.
 - **Rules of the economy:** write the tests first. **Visible things:** build a demo page and look at your own pictures critically, as a player would.
 - **Keep tests fast.** All tests together take less than 20 seconds. Run long comparisons in full once, for your report, and with fewer cases every day. If a test measures time, let it take the fastest of several runs: other agents keep the machine busy.
-- **Taps in Safari:** only buttons, links and other things that can take the focus or have a mouse listener of their own get a `click`. A tap on anything else gives none, so a listener on `window` never hears it. Use a button.
+- **Taps:** make everything that can be tapped a button or a link. Safari on the iPhone gives other things no `click` by themselves.
 - **Write simple code.** Short files, clear names, comments only where the reason is not obvious. No options that nobody asked for.
 - **All names, texts and art are our own.** No names of AI models in code or texts.
 - **Before you commit:** `npm test`, `npm run build`, `npm run check` and `npm run shot`, all without errors.

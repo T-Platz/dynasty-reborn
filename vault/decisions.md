@@ -14,7 +14,12 @@ None that block steps 2 and 3. Left for later, when there is something to play:
 
 A job on GitHub opens the built game in Apple's simulated iPhone with the real Safari, takes pictures, collects errors and does one tap, one drag, a double tap and a long press. It runs when its files change and by hand as a last look before publishing; publishing does not wait for it. What it judges: top of [iphone.mjs](../scripts/iphone.mjs).
 
-Tried on GitHub's free Mac (3 cores, 7 GB): the iPhone 18 Pro with iOS 27.0 froze the whole machine and the log was lost. With iOS 27.2 it started in about 3 minutes, but the machine stayed overloaded and Safari never loaded the page. The iPhone 17 Pro with iOS 26.5 got through in 7 minutes, with comparisons that have been dropped since.
+Tried on GitHub's free Mac (3 cores, 7 GB):
+- iPhone 18 Pro with iOS 27.0: the whole machine froze and the log was lost.
+- iPhone 18 Pro with iOS 27.2: started in about 3 minutes, then the machine stayed overloaded and the page had not reported back when the time ran out.
+- iPhone 17 Pro with iOS 26.5: the game opened and took a tap and a drag. The run was still red, because the remote control stopped answering during a drag on a test page that scrolled.
+
+A green run of the job, without those test pages, takes about 6 minutes.
 
 *Reason:* a check that runs is worth more than the newest model, and a bigger Mac costs money. Try the iPhone 18 Pro again when there is an iOS 27 newer than 27.2 or a bigger free Mac, and in any case when GitHub drops iOS 26 (the job then says so). The iPhone 18 Pro itself is still covered by our own bench and by [the real phone](plan/on-the-iphone.md).
 

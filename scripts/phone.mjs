@@ -46,9 +46,9 @@
 // Neither way knows what an iPhone does after a long press: here it still clicks.
 //
 // Real Safari differs from both, as seen in a simulated iPhone 17 Pro with iOS 26.5 (scripts/iphone.mjs):
-//   - A tap gets a click, and the mouse events before it, only on what Safari takes for clickable: a button, a link, a
-//     field, our canvas (it can take the focus) or an element with a mouse listener of its own. A tap on anything else
-//     ends with touchend, whatever listens on `window`. Here every tap clicks.
+//   - A tap gets a click, and the mouse events before it, only if Safari takes the element or a parent of it for
+//     clickable: a button, a link, a field, anything that can take the focus or has a mouse listener. A listener on
+//     `window` alone does not count. Here every tap clicks.
 //   - A browser tab was 402 x 714 points there. The 681 here is lower, so what fits here fits there.
 import { execSync } from "node:child_process";
 import { existsSync } from "node:fs";
