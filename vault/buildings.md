@@ -27,7 +27,7 @@
 
 **At most one hard placement rule per building.** Placement gets a little strategy, but not much. The rule is written on the building's panel, and fitting tiles light up while placing.
 
-**Many levels.** Every building that produces can be upgraded far, with rising prices. A tap on the upgrade button buys one level. A long press opens a small menu with "max" and about three sensible goals, for example from level 35 to 40, 50 or 100. A switch "all of this type" applies the choice to every bakery at once.
+**Many levels.** Every building that produces can be upgraded far, with rising prices. A tap on the upgrade button buys one level. A long press opens a small menu with "max" and about three sensible goals, for example from level 35 to 40, 50 or 100. A switch "all of this type" applies the choice to every bakery at once. Several at once always grow from the lowest level up: "max" spends what the gold allows that way, and a fixed goal is bought for all of them or for none.
 
 **Milestones.** At certain levels a building makes a big jump, about double. They go on without end and are not tied to new models, because models run out and levels do not.
 
@@ -60,7 +60,7 @@ A farm has only six sides, so every other building that touches it takes the pla
 - Tap a building: a small panel opens at the bottom with its state and the upgrade button. Farm, mill and bakery also get a boost.
 - Build: pick in the bottom bar, possible tiles light up, tap one, confirm near the thumb. Fields and houses stay selected for placing several.
 - Moving a building is free, so a mistake costs nothing.
-- Removing gives back half of the price.
+- Removing gives back half of what the newest building of its kind cost, and half of what its levels cost. So removing and building again never pays. Goods in its yard are gone.
 - Pinching needs two hands. Double-tap-and-drag zooms with one thumb as well.
 
 ## Numbers
