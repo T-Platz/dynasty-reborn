@@ -12,7 +12,7 @@ New parts are connected with one line in `src/main.ts`.
 
 **Do**
 - Sound on and off, less motion on and off.
-- **Save as text:** copy, or hand over to another app. **Load from text:** paste or choose a file. Before loading, it shows what is inside: days played, residents, gold.
+- **Save as text:** copy, or hand over to another app. **Load from text:** paste or choose a file. Before loading, it shows what is inside: days played, residents, gold. This also helps when someone pastes two saves at once: the longest one is read.
 - **Start anew:** asks twice and offers to save as text first.
 - Thanks to Quaternius and Kenney, licenses, version number.
 

@@ -18,6 +18,9 @@ Connects the rules with the real world: clock, storage, events. No 3D and no men
 - A clock that was set back counts as zero time.
 - Saves every 10 seconds, after every action, and when the page is hidden or closed. iPhones give no second chance.
 - Two places for saving, used in turn. On start, the newest one that can be read wins. All keys start with the name of the game, because other pages on the same address share the storage.
+- Every new text is read back with `fromText` before it replaces an older save. So a number that went wrong can never cost a town.
+- New saves get `version: VERSION` from `economy/save.ts`. A save from a world that `data/worlds.ts` does not know is refused.
+- `act` does not call `prepare`: the game does it after every action except a speed-up.
 
 **Done when**
 - Tests with a false clock cover: normal play, phone asleep for 8 hours, clock set back, crash while saving, storage full or blocked.

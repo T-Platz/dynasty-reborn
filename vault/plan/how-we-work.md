@@ -19,7 +19,7 @@ One coordinator plans, checks and merges. Subagents build one item each, and ano
 
 1. **Before:** everything the item needs is merged, and the [contract](../architecture.md) is still right.
 2. **Start** a fresh builder in its own worktree. At most 4 builders at the same time: the machine has 4 cores, and drawing 3D without a graphics card needs them.
-3. **Review:** a fresh reviewer gives a score out of 10. Below 8, the feedback goes back to the same builder and the cycle repeats.
+3. **Review:** a fresh reviewer gives a score out of 10. Below 8, the feedback goes back to the same builder and the cycle repeats. The same reviewer then repeats their own cases and scores the whole item again.
 4. **If the score does not rise** after three rounds, the item itself is probably wrong: split or rewrite it, or hand it to Opus.
 5. **Accepted:** the coordinator takes another quick look and writes the final feedback into [reviews](../reviews.md).
 6. **Merge** into the working branch, push, set the status in the [plan](../plan.md), remove the worktree.

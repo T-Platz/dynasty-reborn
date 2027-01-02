@@ -36,3 +36,12 @@ The final feedback for every accepted item, newest step last. "Later" lists what
 
 - **Good:** one family, recognizable at 24 points on all three backgrounds.
 - **Later:** the town is busy at small size, the ears of the field look a little like feathers, and the clock on "not collected" could be read as a timer.
+
+## 2.8 Save format: 9/10
+
+Accepted after 2 reviews.
+
+- **Good:** 300,000 mangled pastes gave either the right town or a refusal, never a wrong one. A kept save of version 1 guards the format.
+- **Round 1 (7/10):** letters such as "é" were damaged, and no test noticed changes to the format.
+- **Later:** words right after the save without any punctuation ("DR… thanks") are refused as damaged.
+- **Watch out:** a new field that is missing in `toText` gets lost without an error. Every new field needs its own test.
