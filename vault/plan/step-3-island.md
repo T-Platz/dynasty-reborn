@@ -195,6 +195,9 @@ Until now every part lived on its own demo page. From here on there is one real 
 - When a sheet opens or closes, `cover(top, bottom)` of the camera gets the final height once, then `keepVisible(spot)`, but only about 0.3 seconds after the last tap. Otherwise a second quick tap hits something else.
 - The camera says whether anything moves. Draw only then, or when the town changes: this saves battery. The loop of the kit always draws.
 - Menus need `touch-action: manipulation`.
+- Order of things: `createPicker(island, () => camera, standing)` gives `land` and `heightAt` to the camera; gestures go to `camera.handle`, then to `modes.gesture`. After `show()` the page has to draw once, because the camera knows nothing of marks.
+- `standing` tells the height and radius of the building on a tile, so that a tap on a roof means this building and not the tile behind it. Good values are in `pick.ts`. A building that is only shown as a ghost does not count.
+- After loading or a new start, create the buildings anew. Otherwise the whole town bounces.
 
 **Done when**
 - The check loads a town, drags, zooms, opens each panel by touch, and finds the town again after reloading the page.
@@ -269,6 +272,7 @@ Until now every part lived on its own demo page. From here on there is one real 
 **Known from earlier items**
 - The second tap must not hit the panel that the first one opened. So a producer's panel opens about 0.3 seconds after the tap, and only if no further tap follows: whoever taps quickly wants speed, not a panel. Other buildings open it at once.
 - Holding for 3 seconds already fills up the speed-up. After that the ring stays full.
+- `hold(hex, seconds, stage)` tells every stage of a hold, so the mode knows when it ends or is lost.
 
 **Done when**
 - Holding for 5 seconds has the same effect as tapping quickly for 5 seconds.

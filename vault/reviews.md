@@ -109,3 +109,9 @@ Accepted after 2 reviews.
 - **Round 1 (7/10):** a dark gap along hill coasts, tiny holes at hill corners, muddy colors of claimed hills.
 - **Fixed while merging:** a thin blue line along walls seen edge-on, a crash on land that is not on the island, pale unclaimed hills.
 - **Later (step 4):** the sea stands still, and the island still looks like a board. A claimed hill without a visible slope differs from the plain only by its lighter green.
+
+## 3.6 From finger to tile: 8/10
+
+- **Good:** the right tile for 107,999 of 108,000 points against rays through the real mesh, in 6 microseconds each. The marks say by themselves what they mean, and differ without color.
+- **Improved after the review:** a tap on a tall building means this building, not the tile behind it. "In range" is a calm light area with dots instead of gray stripes. Island, picking and marks share one description of a tile's shape (`shape.ts`).
+- **Later:** trees hide part of the frame around claimable forest tiles, and the real trees of step 4 may hide more.
